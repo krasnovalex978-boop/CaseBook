@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <defs>
+    <radialGradient id="spot" cx="38%" cy="32%" r="72%">
+      <stop offset="0%" stop-color="#3a3026"/>
+      <stop offset="55%" stop-color="#191613"/>
+      <stop offset="100%" stop-color="#0b0a09"/>
+    </radialGradient>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" result="n"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.09"/></feComponentTransfer>
+      <feBlend in="SourceGraphic" mode="overlay"/>
+    </filter>
+  </defs>
+  <rect width="400" height="400" fill="url(#spot)"/>
+  <g opacity="0.14" stroke="#e7dcc8" stroke-width="1">
+    <line x1="20" y1="368" x2="380" y2="368"/>
+    <line x1="40" y1="360" x2="40" y2="376"/><line x1="80" y1="363" x2="80" y2="373"/>
+    <line x1="120" y1="360" x2="120" y2="376"/><line x1="160" y1="363" x2="160" y2="373"/>
+    <line x1="200" y1="360" x2="200" y2="376"/><line x1="240" y1="363" x2="240" y2="373"/>
+    <line x1="280" y1="360" x2="280" y2="376"/><line x1="320" y1="363" x2="320" y2="373"/>
+    <line x1="360" y1="360" x2="360" y2="376"/>
+  </g>
+  <g filter="url(#grain)">
+    
+      <rect x="86" y="102" width="228" height="176" rx="6" fill="#14161a" stroke="#4b5563" stroke-width="2.5"/>
+      <polyline points="104,195 128,195 142,155 158,232 174,142 192,226 208,164 224,208 242,178 258,195 296,195"
+                fill="none" stroke="#f59e0b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="200" y="132" fill="#e5e7eb" font-family="monospace" font-size="13" text-anchor="middle">CALL LOG • 00:41 (12s)</text>
+      <text x="200" y="256" fill="#ef4444" font-family="monospace" font-size="11" text-anchor="middle">CELL TOWER: CLUB SECTOR</text>
+    
+  </g>
+  <rect x="20" y="20" width="92" height="24" rx="2" fill="#b91c1c" opacity="0.9"/>
+  <text x="66" y="36" fill="#faf5e8" font-family="monospace" font-size="11" font-weight="700" text-anchor="middle">ВЕЩДОК #08</text>
+  <text x="380" y="36" fill="#a89f91" font-family="monospace" font-size="10" text-anchor="end">EX-03B</text>
+  <text x="200" y="346" fill="#e7dcc8" font-family="monospace" font-size="12" letter-spacing="2" text-anchor="middle" opacity="0.82">БИЛЛИНГ • 00:41</text>
+</svg>

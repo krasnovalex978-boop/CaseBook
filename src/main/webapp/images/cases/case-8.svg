@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+  <defs>
+    <radialGradient id="bg" cx="45%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#1e3a5f"/>
+      <stop offset="55%" stop-color="#0e1d30"/>
+      <stop offset="100%" stop-color="#050b14"/>
+    </radialGradient>
+    <linearGradient id="fog" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#050b14" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#050b14" stop-opacity="0.88"/>
+    </linearGradient>
+    <filter id="film">
+      <feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" result="noise"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.08"/></feComponentTransfer>
+      <feBlend in="SourceGraphic" mode="overlay"/>
+    </filter>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <g filter="url(#film)">
+    
+      <polygon points="0,390 800,350 800,500 0,500" fill="#0d1b2c"/>
+      <line x1="180" y1="168" x2="620" y2="168" stroke="#bae6fd" stroke-width="5" opacity="0.7"/>
+      <line x1="400" y1="168" x2="400" y2="215" stroke="#94a3b8" stroke-width="6"/>
+      <ellipse cx="385" cy="255" rx="135" ry="52" fill="#1e293b" stroke="#7dd3fc" stroke-width="3"/>
+      <rect x="500" y="242" width="155" height="22" rx="6" fill="#1e293b" stroke="#7dd3fc" stroke-width="2.5"/>
+      <circle cx="655" cy="245" r="24" fill="none" stroke="#bae6fd" stroke-width="3"/>
+      <path d="M275 245 Q315 215 355 245 Z" fill="#38bdf8" opacity="0.65"/>
+      <polygon points="340,392 365,336 435,336 460,392" fill="#d97706" stroke="#fde68a" stroke-width="3"/>
+      <text x="400" y="374" fill="#1c1917" font-family="monospace" font-size="16" font-weight="700" text-anchor="middle">999.9</text>
+    
+  </g>
+  <rect width="800" height="500" fill="url(#fog)"/>
+  <rect x="18" y="18" width="764" height="464" fill="none" stroke="#ebe1cc" stroke-opacity="0.18" stroke-width="1.5"/>
+  <rect x="34" y="34" width="150" height="28" rx="2" fill="#38bdf8" opacity="0.9"/>
+  <text x="109" y="53" fill="#faf5e8" font-family="monospace" font-size="13" font-weight="700" text-anchor="middle">ЗАПОЛЯРЬЕ • ПРИИСК</text>
+  <text x="762" y="53" fill="#d6cfc2" font-family="monospace" font-size="12" text-anchor="end" opacity="0.75">МИ-8 • +42 КГ</text>
+</svg>

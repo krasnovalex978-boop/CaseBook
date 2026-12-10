@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <defs>
+    <radialGradient id="spot" cx="38%" cy="32%" r="72%">
+      <stop offset="0%" stop-color="#3a3026"/>
+      <stop offset="55%" stop-color="#191613"/>
+      <stop offset="100%" stop-color="#0b0a09"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#spot)"/>
+  <g opacity="0.16" stroke="#e7dcc8" stroke-width="1">
+    <line x1="20" y1="368" x2="380" y2="368"/>
+    <line x1="40" y1="360" x2="40" y2="376"/><line x1="120" y1="360" x2="120" y2="376"/>
+    <line x1="200" y1="360" x2="200" y2="376"/><line x1="280" y1="360" x2="280" y2="376"/>
+    <line x1="360" y1="360" x2="360" y2="376"/>
+  </g>
+  
+      <rect x="100" y="110" width="200" height="160" fill="#ebe1cc" stroke="#b91c1c" stroke-width="3"/>
+      <circle cx="200" cy="190" r="26" fill="#b91c1c"/>
+      <text x="200" y="196" fill="#faf5e8" font-family="serif" font-size="18" font-weight="700" text-anchor="middle">N</text>
+      <text x="200" y="142" fill="#1a1714" font-family="monospace" font-size="11" text-anchor="middle">ЗАКРЫТЫЙ ПРИЁМ • 23:30</text>
+    
+  <rect x="20" y="20" width="96" height="24" rx="2" fill="#b91c1c" opacity="0.92"/>
+  <text x="68" y="36" fill="#faf5e8" font-family="monospace" font-size="11" font-weight="700" text-anchor="middle">ВЕЩДОК #13</text>
+  <text x="380" y="36" fill="#a89f91" font-family="monospace" font-size="10" text-anchor="end">SPB-05A</text>
+  <text x="200" y="346" fill="#e7dcc8" font-family="monospace" font-size="12" letter-spacing="1.5" text-anchor="middle" opacity="0.88">ПРИГЛАШЕНИЕ • МОЙКА</text>
+</svg>

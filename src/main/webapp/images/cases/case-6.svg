@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+  <defs>
+    <radialGradient id="bg" cx="45%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#3d2c1e"/>
+      <stop offset="55%" stop-color="#1a1512"/>
+      <stop offset="100%" stop-color="#090807"/>
+    </radialGradient>
+    <linearGradient id="fog" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#090807" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#090807" stop-opacity="0.88"/>
+    </linearGradient>
+    <filter id="film">
+      <feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" result="noise"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.08"/></feComponentTransfer>
+      <feBlend in="SourceGraphic" mode="overlay"/>
+    </filter>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <g filter="url(#film)">
+    
+      <rect x="0" y="375" width="800" height="125" fill="#0b1015"/>
+      <g stroke="#8a7a68" stroke-width="4" fill="none">
+        <line x1="160" y1="375" x2="210" y2="120"/><line x1="260" y1="375" x2="210" y2="120"/>
+        <line x1="210" y1="120" x2="540" y2="165"/><line x1="470" y1="155" x2="470" y2="255"/>
+      </g>
+      <rect x="330" y="255" width="280" height="120" fill="#7f1d1d" stroke="#ebe1cc" stroke-width="3"/>
+      <g stroke="#450a0a" stroke-width="4">
+        <line x1="365" y1="258" x2="365" y2="372"/><line x1="405" y1="258" x2="405" y2="372"/>
+        <line x1="445" y1="258" x2="445" y2="372"/><line x1="485" y1="258" x2="485" y2="372"/>
+        <line x1="525" y1="258" x2="525" y2="372"/><line x1="565" y1="258" x2="565" y2="372"/>
+      </g>
+      <rect x="410" y="294" width="120" height="44" fill="#110f0e" opacity="0.88"/>
+      <text x="470" y="324" fill="#fbbf24" font-family="monospace" font-size="24" font-weight="700" text-anchor="middle">404</text>
+    
+  </g>
+  <rect width="800" height="500" fill="url(#fog)"/>
+  <rect x="18" y="18" width="764" height="464" fill="none" stroke="#ebe1cc" stroke-opacity="0.18" stroke-width="1.5"/>
+  <rect x="34" y="34" width="150" height="28" rx="2" fill="#f59e0b" opacity="0.9"/>
+  <text x="109" y="53" fill="#faf5e8" font-family="monospace" font-size="13" font-weight="700" text-anchor="middle">СПБ • ПРИЧАЛ №7</text>
+  <text x="762" y="53" fill="#d6cfc2" font-family="monospace" font-size="12" text-anchor="end" opacity="0.75">01:15 • КОНТЕЙНЕР 404</text>
+</svg>

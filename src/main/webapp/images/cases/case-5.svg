@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+  <defs>
+    <radialGradient id="bg" cx="45%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#3d2c1e"/>
+      <stop offset="55%" stop-color="#1a1512"/>
+      <stop offset="100%" stop-color="#090807"/>
+    </radialGradient>
+    <linearGradient id="fog" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#090807" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#090807" stop-opacity="0.88"/>
+    </linearGradient>
+    <filter id="film">
+      <feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" result="noise"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.08"/></feComponentTransfer>
+      <feBlend in="SourceGraphic" mode="overlay"/>
+    </filter>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <g filter="url(#film)">
+    
+      <rect x="0" y="340" width="800" height="160" fill="#0e1217"/>
+      <path d="M120 340 Q400 220 680 340" fill="none" stroke="#d4b98c" stroke-width="10"/>
+      <path d="M120 340 Q400 255 680 340" fill="none" stroke="#1c1917" stroke-width="14"/>
+      <g fill="#f59e0b" opacity="0.85">
+        <circle cx="200" cy="240" r="9"/><circle cx="600" cy="240" r="9"/>
+      </g>
+      <line x1="200" y1="249" x2="200" y2="320" stroke="#d4b98c" stroke-width="4"/>
+      <line x1="600" y1="249" x2="600" y2="320" stroke="#d4b98c" stroke-width="4"/>
+      <polygon points="390,90 400,25 410,90 416,255 384,255" fill="#29231e" stroke="#d4b98c" stroke-width="1.5"/>
+      <g stroke="#f59e0b" stroke-opacity="0.22" stroke-width="2">
+        <line x1="170" y1="380" x2="230" y2="380"/><line x1="570" y1="380" x2="630" y2="380"/>
+        <line x1="185" y1="405" x2="215" y2="405"/><line x1="585" y1="405" x2="615" y2="405"/>
+      </g>
+    
+  </g>
+  <rect width="800" height="500" fill="url(#fog)"/>
+  <rect x="18" y="18" width="764" height="464" fill="none" stroke="#ebe1cc" stroke-opacity="0.18" stroke-width="1.5"/>
+  <rect x="34" y="34" width="150" height="28" rx="2" fill="#f59e0b" opacity="0.9"/>
+  <text x="109" y="53" fill="#faf5e8" font-family="monospace" font-size="13" font-weight="700" text-anchor="middle">СПБ • МОЙКА</text>
+  <text x="762" y="53" fill="#d6cfc2" font-family="monospace" font-size="12" text-anchor="end" opacity="0.75">23:30 • ПРИЁМ</text>
+</svg>

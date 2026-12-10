@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <defs>
+    <radialGradient id="spot" cx="38%" cy="32%" r="72%">
+      <stop offset="0%" stop-color="#3a3026"/>
+      <stop offset="55%" stop-color="#191613"/>
+      <stop offset="100%" stop-color="#0b0a09"/>
+    </radialGradient>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" result="n"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.09"/></feComponentTransfer>
+      <feBlend in="SourceGraphic" mode="overlay"/>
+    </filter>
+  </defs>
+  <rect width="400" height="400" fill="url(#spot)"/>
+  <g opacity="0.14" stroke="#e7dcc8" stroke-width="1">
+    <line x1="20" y1="368" x2="380" y2="368"/>
+    <line x1="40" y1="360" x2="40" y2="376"/><line x1="80" y1="363" x2="80" y2="373"/>
+    <line x1="120" y1="360" x2="120" y2="376"/><line x1="160" y1="363" x2="160" y2="373"/>
+    <line x1="200" y1="360" x2="200" y2="376"/><line x1="240" y1="363" x2="240" y2="373"/>
+    <line x1="280" y1="360" x2="280" y2="376"/><line x1="320" y1="363" x2="320" y2="373"/>
+    <line x1="360" y1="360" x2="360" y2="376"/>
+  </g>
+  <g filter="url(#grain)">
+    
+      <g transform="rotate(4 200 190)">
+        <polygon points="105,105 292,98 282,272 230,285 180,266 112,280" fill="#ebe1cc" stroke="#9e8c72" stroke-width="2"/>
+        <line x1="130" y1="145" x2="262" y2="142" stroke="#554c42" stroke-width="2"/>
+        <line x1="130" y1="170" x2="250" y2="168" stroke="#554c42" stroke-width="2"/>
+        <rect x="144" y="196" width="112" height="44" fill="none" stroke="#b91c1c" stroke-width="2.5" stroke-dasharray="6 3"/>
+        <text x="200" y="226" fill="#b91c1c" font-family="monospace" font-size="26" font-weight="700" text-anchor="middle">1894</text>
+      </g>
+    
+  </g>
+  <rect x="20" y="20" width="92" height="24" rx="2" fill="#b91c1c" opacity="0.9"/>
+  <text x="66" y="36" fill="#faf5e8" font-family="monospace" font-size="11" font-weight="700" text-anchor="middle">ВЕЩДОК #06</text>
+  <text x="380" y="36" fill="#a89f91" font-family="monospace" font-size="10" text-anchor="end">EX-02C</text>
+  <text x="200" y="346" fill="#e7dcc8" font-family="monospace" font-size="12" letter-spacing="2" text-anchor="middle" opacity="0.82">ОБРЫВОК • КОД 1894</text>
+</svg>

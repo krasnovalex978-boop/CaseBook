@@ -1,0 +1,30 @@
+# Конфигурация и учётные данные базы данных
+src/main/resources/datasource.properties
+**/datasource.properties
+.env
+.env.*
+
+# Локальные файлы и дампы баз данных
+*.db
+*.sqlite
+*.sqlite3
+*.mv.db
+*.trace.db
+*.dump
+*.bak
+
+# Сборка Maven (внутри target/ также лежит копия datasource.properties)
+target/
+*.war
+*.jar
+*.class
+
+# IDE и системные файлы
+.DS_Store
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+*.log

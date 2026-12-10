@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+  <defs>
+    <radialGradient id="bg" cx="45%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#3a2d21"/>
+      <stop offset="55%" stop-color="#1a1511"/>
+      <stop offset="100%" stop-color="#0a0908"/>
+    </radialGradient>
+    <linearGradient id="fog" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0a0908" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#0a0908" stop-opacity="0.88"/>
+    </linearGradient>
+    <filter id="film">
+      <feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" result="noise"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.08"/></feComponentTransfer>
+      <feBlend in="SourceGraphic" mode="overlay"/>
+    </filter>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <g filter="url(#film)">
+    
+      <g stroke="#d4b98c" stroke-opacity="0.18" stroke-width="2">
+        <line x1="0" y1="0" x2="320" y2="210"/><line x1="800" y1="0" x2="480" y2="210"/>
+        <line x1="0" y1="500" x2="320" y2="330"/><line x1="800" y1="500" x2="480" y2="330"/>
+      </g>
+      <rect x="255" y="135" width="290" height="210" rx="8" fill="#0d1310" stroke="#574a3e" stroke-width="4"/>
+      <text x="282" y="185" fill="#34d399" font-family="monospace" font-size="16">&gt; TERMINAL_04 ACTIVE</text>
+      <text x="282" y="220" fill="#fbbf24" font-family="monospace" font-size="16">&gt; EXPORT: transfer_spb.enc</text>
+      <text x="282" y="255" fill="#f87171" font-family="monospace" font-size="16">&gt; WARNING: BREACH 03:21</text>
+      <rect x="282" y="282" width="16" height="22" fill="#34d399"/>
+    
+  </g>
+  <rect width="800" height="500" fill="url(#fog)"/>
+  <rect x="18" y="18" width="764" height="464" fill="none" stroke="#ebe1cc" stroke-opacity="0.18" stroke-width="1.5"/>
+  <rect x="34" y="34" width="150" height="28" rx="2" fill="#dc2626" opacity="0.9"/>
+  <text x="109" y="53" fill="#faf5e8" font-family="monospace" font-size="13" font-weight="700" text-anchor="middle">АРХИВ • ОТДЕЛ</text>
+  <text x="762" y="53" fill="#d6cfc2" font-family="monospace" font-size="12" text-anchor="end" opacity="0.75">03:18 • ТЕРМИНАЛ 04</text>
+</svg>

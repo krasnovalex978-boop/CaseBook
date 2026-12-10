@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+  <defs>
+    <radialGradient id="bg" cx="45%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#3a2d21"/>
+      <stop offset="55%" stop-color="#1a1511"/>
+      <stop offset="100%" stop-color="#0a0908"/>
+    </radialGradient>
+    <linearGradient id="fog" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0a0908" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#0a0908" stop-opacity="0.88"/>
+    </linearGradient>
+    <filter id="film">
+      <feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" result="noise"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.08"/></feComponentTransfer>
+      <feBlend in="SourceGraphic" mode="overlay"/>
+    </filter>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <g filter="url(#film)">
+    
+      <circle cx="640" cy="110" r="54" fill="#ebe1cc" opacity="0.16"/>
+      <polygon points="0,390 800,320 800,500 0,500" fill="#0d0b0a"/>
+      <line x1="0" y1="410" x2="800" y2="340" stroke="#a6957a" stroke-width="3" opacity="0.5"/>
+      <line x1="0" y1="445" x2="800" y2="365" stroke="#a6957a" stroke-width="4" opacity="0.5"/>
+      <g transform="skewX(-8)">
+        <rect x="120" y="210" width="560" height="145" rx="14" fill="#181513" stroke="#d4b98c" stroke-width="2.5"/>
+        <rect x="165" y="242" width="68" height="44" rx="4" fill="#f59e0b" opacity="0.78"/>
+        <rect x="255" y="242" width="68" height="44" rx="4" fill="#f59e0b" opacity="0.28"/>
+        <rect x="345" y="242" width="68" height="44" rx="4" fill="#f59e0b" opacity="0.82"/>
+        <rect x="435" y="242" width="68" height="44" rx="4" fill="#dc2626" opacity="0.72"/>
+        <rect x="525" y="242" width="68" height="44" rx="4" fill="#f59e0b" opacity="0.35"/>
+      </g>
+      <polygon points="105,275 0,220 0,360" fill="#fde68a" opacity="0.16"/>
+    
+  </g>
+  <rect width="800" height="500" fill="url(#fog)"/>
+  <rect x="18" y="18" width="764" height="464" fill="none" stroke="#ebe1cc" stroke-opacity="0.18" stroke-width="1.5"/>
+  <rect x="34" y="34" width="150" height="28" rx="2" fill="#dc2626" opacity="0.9"/>
+  <text x="109" y="53" fill="#faf5e8" font-family="monospace" font-size="13" font-weight="700" text-anchor="middle">АРХИВ • ЭКСПРЕСС</text>
+  <text x="762" y="53" fill="#d6cfc2" font-family="monospace" font-size="12" text-anchor="end" opacity="0.75">02:14 • ВАГОН №5</text>
+</svg>

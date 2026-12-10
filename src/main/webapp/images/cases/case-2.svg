@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+  <defs>
+    <radialGradient id="bg" cx="45%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#3a2d21"/>
+      <stop offset="55%" stop-color="#1a1511"/>
+      <stop offset="100%" stop-color="#0a0908"/>
+    </radialGradient>
+    <linearGradient id="fog" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0a0908" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#0a0908" stop-opacity="0.88"/>
+    </linearGradient>
+    <filter id="film">
+      <feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" result="noise"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.08"/></feComponentTransfer>
+      <feBlend in="SourceGraphic" mode="overlay"/>
+    </filter>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <g filter="url(#film)">
+    
+      <rect x="60" y="70" width="210" height="360" fill="#14110f" stroke="#574a3e" stroke-width="2"/>
+      <rect x="530" y="70" width="210" height="360" fill="#14110f" stroke="#574a3e" stroke-width="2"/>
+      <g stroke="#8a7a68" stroke-width="2" opacity="0.4">
+        <line x1="75" y1="140" x2="255" y2="140"/><line x1="75" y1="210" x2="255" y2="210"/>
+        <line x1="75" y1="280" x2="255" y2="280"/><line x1="545" y1="140" x2="725" y2="140"/>
+        <line x1="545" y1="210" x2="725" y2="210"/><line x1="545" y1="280" x2="725" y2="280"/>
+      </g>
+      <rect x="300" y="130" width="200" height="230" rx="6" fill="#211d19" stroke="#d4b98c" stroke-width="3"/>
+      <circle cx="400" cy="245" r="46" fill="#110f0d" stroke="#d4b98c" stroke-width="4"/>
+      <circle cx="400" cy="245" r="14" fill="#dc2626"/>
+      <path d="M360 110 Q400 72 440 110" fill="none" stroke="#f59e0b" stroke-width="3" opacity="0.6"/>
+      <text x="400" y="340" fill="#ebe1cc" font-family="monospace" font-size="16" text-anchor="middle" opacity="0.7">CODE: 1894</text>
+    
+  </g>
+  <rect width="800" height="500" fill="url(#fog)"/>
+  <rect x="18" y="18" width="764" height="464" fill="none" stroke="#ebe1cc" stroke-opacity="0.18" stroke-width="1.5"/>
+  <rect x="34" y="34" width="150" height="28" rx="2" fill="#dc2626" opacity="0.9"/>
+  <text x="109" y="53" fill="#faf5e8" font-family="monospace" font-size="13" font-weight="700" text-anchor="middle">АРХИВ • ОСОБНЯК</text>
+  <text x="762" y="53" fill="#d6cfc2" font-family="monospace" font-size="12" text-anchor="end" opacity="0.75">22:05 • 90 СЕКУНД</text>
+</svg>

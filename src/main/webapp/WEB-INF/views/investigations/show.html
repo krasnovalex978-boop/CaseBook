@@ -1,0 +1,1816 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${investigation.title} + ' — Casebook'">Расследование — Casebook</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&family=PT+Mono&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-board: #14110e;
+            --surface-dark: rgba(18, 16, 14, 0.9);
+            --border-dark: rgba(255, 240, 215, 0.13);
+            --paper-bg: #ebe1cc;
+            --paper-bg-deep: #d9cbb0;
+            --folder-manila: #d4b98c;
+            --folder-manila-dark: #b69766;
+            --paper-ink: #1a1714;
+            --paper-muted: #554c42;
+            --text-light: #efeae0;
+            --text-muted: #aba092;
+            --accent-red: #b91c1c;
+            --accent-red-bright: #dc2626;
+            --accent-amber: #d97706;
+            --accent-emerald: #10b981;
+            --accent-emerald-dark: #047857;
+            --font-display: 'Playfair Display', Georgia, serif;
+            --font-cond: 'Oswald', sans-serif;
+            --font-mono: 'PT Mono', monospace;
+            --font-sans: 'Inter', -apple-system, sans-serif;
+            --ease-camera: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        body.theme-arctic {
+            --bg-board: #0b131d;
+            --surface-dark: rgba(11, 20, 32, 0.92);
+            --border-dark: rgba(186, 230, 253, 0.16);
+            --paper-bg: #e2e8f0;
+            --paper-bg-deep: #cbd5e1;
+            --folder-manila: #94a3b8;
+            --folder-manila-dark: #64748b;
+            --paper-ink: #0f172a;
+            --paper-muted: #475569;
+            --text-light: #e2e8f0;
+            --text-muted: #94a3b8;
+            --accent-amber: #38bdf8;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+
+        html, body {
+            min-height: 100%;
+            background-color: var(--bg-board);
+            color: var(--text-light);
+            font-family: var(--font-sans);
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body.modal-open { overflow: hidden; }
+
+        /* === Realistic Corkboard / Arctic Background === */
+        .board-backdrop {
+            position: fixed;
+            inset: -44px;
+            z-index: 0;
+            pointer-events: none;
+            background-color: #19130e;
+            background-image:
+                radial-gradient(ellipse 68% 58% at 18% 12%, rgba(245, 180, 90, 0.22), transparent 62%),
+                radial-gradient(circle at 50% 50%, rgba(12, 10, 8, 0.18) 0%, rgba(7, 6, 5, 0.78) 100%),
+                url('/images/board-noir-bg.jpg');
+            background-size: cover;
+            background-position: center;
+            transition: background-image 0.9s ease;
+            will-change: transform;
+        }
+
+        body.theme-arctic .board-backdrop {
+            background-color: #0c1724;
+            background-image:
+                radial-gradient(ellipse 70% 55% at 18% 10%, rgba(125, 211, 252, 0.22), transparent 62%),
+                radial-gradient(circle at 50% 50%, rgba(8, 17, 29, 0.25) 0%, rgba(4, 10, 18, 0.82) 100%),
+                url('/images/board-arctic-bg.jpg');
+        }
+
+        .board-grain {
+            position: fixed;
+            inset: 0;
+            z-index: 2;
+            pointer-events: none;
+            opacity: 0.06;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        }
+
+        #snowCanvas {
+            position: fixed;
+            inset: 0;
+            z-index: 3;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.9s ease;
+        }
+        body.theme-arctic #snowCanvas { opacity: 1; }
+
+        /* === Floating Obsidian Pill Dock HUD (inspired by user screenshot) === */
+        .camera-hud {
+            position: sticky;
+            top: 14px;
+            z-index: 60;
+            display: flex;
+            justify-content: center;
+            padding: 0 16px;
+            pointer-events: none;
+        }
+
+        .pill-dock {
+            pointer-events: auto;
+            display: inline-flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            padding: 5px 8px;
+            background: rgba(11, 10, 9, 0.94);
+            border: 1px solid rgba(255, 240, 215, 0.14);
+            border-radius: 999px;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 240, 215, 0.08);
+            backdrop-filter: blur(14px);
+            max-width: 100%;
+        }
+
+        .pill-sep {
+            width: 1px;
+            height: 18px;
+            background: rgba(255, 240, 215, 0.14);
+            margin: 0 4px;
+            flex-shrink: 0;
+        }
+
+        .pill-btn,
+        .pill-link {
+            appearance: none;
+            border: none;
+            background: transparent;
+            color: #a69d91;
+            text-decoration: none;
+            font-family: var(--font-sans);
+            font-size: 13px;
+            font-weight: 500;
+            padding: 7px 13px;
+            border-radius: 999px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            transition: background 0.18s ease, color 0.18s ease;
+            white-space: nowrap;
+        }
+
+        .pill-btn:hover,
+        .pill-link:hover {
+            background: rgba(255, 240, 215, 0.08);
+            color: #ffffff;
+        }
+
+        .pill-btn.active {
+            background: rgba(255, 240, 215, 0.13);
+            color: #ffffff;
+        }
+
+        .pill-count {
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .eq-bars {
+            display: inline-flex;
+            align-items: flex-end;
+            gap: 2px;
+            height: 11px;
+        }
+
+        .eq-bars i {
+            display: block;
+            width: 2px;
+            height: 4px;
+            background: currentColor;
+            border-radius: 1px;
+            opacity: 0.45;
+        }
+
+        .pill-btn.active .eq-bars i {
+            opacity: 1;
+            color: #fbbf24;
+            animation: eqBounce 0.9s infinite ease-in-out alternate;
+        }
+
+        .pill-btn.active .eq-bars i:nth-child(2) { animation-delay: 0.2s; }
+        .pill-btn.active .eq-bars i:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes eqBounce {
+            from { height: 3px; }
+            to { height: 11px; }
+        }
+
+        .scroll-cue {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 28px;
+            font-family: var(--font-mono);
+            font-size: 11.5px;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: rgba(239, 234, 224, 0.55);
+        }
+
+        .scroll-cue-line {
+            width: 48px;
+            height: 1px;
+            background: rgba(255, 240, 215, 0.2);
+        }
+
+        /* === Toast Notification === */
+        .toast-container {
+            position: fixed;
+            top: 74px;
+            right: 24px;
+            z-index: 160;
+            max-width: 400px;
+            width: calc(100% - 48px);
+            pointer-events: none;
+        }
+
+        .noir-toast {
+            position: relative;
+            overflow: hidden;
+            pointer-events: auto;
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            padding: 16px 18px 20px;
+            border-radius: 6px;
+            background: #171513;
+            border: 1px solid var(--border-dark);
+            box-shadow: 0 22px 50px rgba(0, 0, 0, 0.78);
+            animation: toastIn 0.42s var(--ease-camera) forwards;
+            transition: opacity 0.45s ease, transform 0.45s var(--ease-camera);
+        }
+
+        .noir-toast.is-hiding {
+            opacity: 0;
+            transform: translate3d(24px, -10px, 0) scale(0.96);
+        }
+
+        @keyframes toastIn {
+            from { opacity: 0; transform: translate3d(32px, -8px, 0) scale(0.96); }
+            to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+        }
+
+        .noir-toast.toast-success { border-color: rgba(16, 185, 129, 0.6); background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), #141917 65%); }
+        .noir-toast.toast-error { border-color: rgba(220, 38, 38, 0.6); background: linear-gradient(135deg, rgba(220, 38, 38, 0.18), #1b1414 65%); }
+
+        .toast-icon {
+            flex-shrink: 0;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+        }
+
+        .toast-success .toast-icon { background: rgba(16, 185, 129, 0.22); color: #34d399; }
+        .toast-error .toast-icon { background: rgba(220, 38, 38, 0.22); color: #f87171; }
+        .toast-title { font-family: var(--font-cond); font-size: 17px; letter-spacing: 0.05em; text-transform: uppercase; color: #fff; margin-bottom: 2px; }
+        .toast-msg { font-size: 13px; color: var(--text-muted); line-height: 1.45; }
+        .toast-close { appearance: none; background: none; border: none; color: var(--text-muted); font-size: 18px; cursor: pointer; }
+        .toast-timer-bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; transform-origin: left; animation: toastDrain 4s linear forwards; }
+        .toast-success .toast-timer-bar { background: var(--accent-emerald); }
+        .toast-error .toast-timer-bar { background: var(--accent-red-bright); }
+        @keyframes toastDrain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+        /* === MAIN CORKBOARD HUB (Top Half: Dossier + Pinned Folders with Red Strings) === */
+        .board-viewport {
+            position: relative;
+            z-index: 10;
+            perspective: 1500px;
+        }
+
+        .board-hub {
+            position: relative;
+            max-width: 1320px;
+            margin: 0 auto;
+            padding: 40px 24px 56px;
+        }
+
+        .strings-svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 20;
+            overflow: visible;
+            will-change: transform;
+        }
+
+        .hub-layout {
+            position: relative;
+            z-index: 12;
+            display: grid;
+            grid-template-columns: 1.35fr 1fr;
+            gap: 36px;
+            align-items: start;
+        }
+
+        /* Glossy Pushpin */
+        .pushpin {
+            position: absolute;
+            top: -11px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 30%, #ff7b7b 0%, var(--accent-red) 55%, #6b0f0f 100%);
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.72), inset 0 2px 3px rgba(255, 255, 255, 0.45);
+            z-index: 25;
+            pointer-events: none;
+        }
+
+        /* Central Newspaper Dossier (Left Column of Board) */
+        .dossier-newspaper {
+            position: relative;
+            background:
+                repeating-linear-gradient(0deg, rgba(26, 20, 14, 0.025) 0px, rgba(26, 20, 14, 0.025) 1px, transparent 1px, transparent 4px),
+                linear-gradient(155deg, var(--paper-bg) 0%, var(--paper-bg-deep) 100%);
+            color: var(--paper-ink);
+            border-radius: 2px;
+            padding: 26px 28px 24px;
+            box-shadow: 0 28px 60px rgba(0, 0, 0, 0.75), inset 0 0 0 1px rgba(26, 23, 20, 0.25);
+            transform: rotate(-0.8deg);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .news-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-top: 4px double var(--paper-ink);
+            border-bottom: 2px solid var(--paper-ink);
+            padding: 8px 0;
+            gap: 12px;
+        }
+
+        .news-logo {
+            font-family: var(--font-display);
+            font-size: clamp(28px, 3.6vw, 42px);
+            font-weight: 900;
+            letter-spacing: 0.08em;
+            line-height: 1;
+        }
+
+        .news-stamp {
+            padding: 5px 14px;
+            font-family: var(--font-cond);
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            border: 3px solid var(--accent-red);
+            color: var(--accent-red);
+            transform: rotate(-6deg);
+        }
+
+        .news-stamp.solved {
+            border-color: var(--accent-emerald-dark);
+            color: var(--accent-emerald-dark);
+        }
+
+        .dossier-headline {
+            font-family: var(--font-cond);
+            font-size: clamp(26px, 3.2vw, 38px);
+            font-weight: 700;
+            line-height: 1.08;
+            text-transform: uppercase;
+            color: var(--paper-ink);
+        }
+
+        .dossier-body-grid {
+            display: grid;
+            grid-template-columns: 210px 1fr;
+            gap: 18px;
+            align-items: start;
+        }
+
+        .dossier-photo {
+            background: #161412;
+            border: 4px solid #faf5e8;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+            aspect-ratio: 4 / 5;
+            overflow: hidden;
+        }
+
+        .dossier-photo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: contrast(1.06);
+            display: block;
+        }
+
+        .dossier-text {
+            font-size: 14.5px;
+            line-height: 1.65;
+            color: #2d261f;
+            white-space: pre-line;
+        }
+
+        .progress-panel {
+            padding: 14px 16px;
+            background: rgba(26, 23, 20, 0.08);
+            border: 1px dashed rgba(26, 23, 20, 0.32);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 6px;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 10px;
+            background: rgba(26, 23, 20, 0.18);
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-red) 0%, var(--accent-amber) 55%, var(--accent-emerald) 100%);
+            transition: width 0.7s var(--ease-camera);
+        }
+
+        /* === Pinned Interactive Folders Column (Right Column of Board) === */
+        .folders-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 28px;
+            padding-top: 8px;
+        }
+
+        .board-folder {
+            position: relative;
+            background: linear-gradient(155deg, var(--folder-manila) 0%, var(--folder-manila-dark) 100%);
+            color: var(--paper-ink);
+            border-radius: 3px 6px 6px 6px;
+            padding: 20px 22px;
+            box-shadow: 0 22px 44px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+            cursor: pointer;
+            transition: transform 0.34s var(--ease-camera), box-shadow 0.34s var(--ease-camera);
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            text-align: left;
+            border: none;
+            width: 100%;
+        }
+
+        /* Manila Folder Tab */
+        .board-folder::before {
+            content: attr(data-tab-label);
+            position: absolute;
+            top: -22px;
+            left: 14px;
+            padding: 4px 14px;
+            background: var(--folder-manila);
+            color: var(--paper-ink);
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            border-radius: 5px 5px 0 0;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+        }
+
+        .board-folder:nth-child(1) { transform: rotate(1.3deg); }
+        .board-folder:nth-child(2) { transform: rotate(-1.2deg); }
+        .board-folder:nth-child(3) { transform: rotate(0.9deg); }
+
+        .board-folder:hover {
+            transform: rotate(0deg) translateY(-6px) scale(1.025);
+            box-shadow: 0 30px 58px rgba(0, 0, 0, 0.8), 0 0 0 2px var(--accent-red);
+            z-index: 26;
+        }
+
+        .folder-thumb {
+            flex-shrink: 0;
+            width: 78px;
+            height: 92px;
+            background: #171513;
+            border: 3px solid #faf5e8;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+            overflow: hidden;
+            position: relative;
+            transform: rotate(-3deg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #e5d8bf;
+        }
+
+        .folder-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .folder-info {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .folder-title {
+            font-family: var(--font-cond);
+            font-size: 22px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--paper-ink);
+        }
+
+        .folder-meta {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: #3b3127;
+        }
+
+        .folder-cta {
+            margin-top: 4px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--accent-red);
+        }
+
+        /* === LOWER SECTION: INVESTIGATION STAGES & QUESTIONS === */
+        .stages-wrapper {
+            position: relative;
+            z-index: 14;
+            max-width: 1040px;
+            margin: 0 auto;
+            padding: 12px 24px 100px;
+            scroll-margin-top: 76px;
+        }
+
+        .stages-banner {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 18px 24px;
+            margin-bottom: 24px;
+            background: var(--surface-dark);
+            border: 1px solid var(--border-dark);
+            border-left: 4px solid var(--accent-red);
+            backdrop-filter: blur(8px);
+        }
+
+        .stages-banner h2 {
+            font-family: var(--font-cond);
+            font-size: 26px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #faf6ee;
+        }
+
+        .stages-banner span {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .stages-list {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Single-slot Stepper Pill Navigation */
+        .stepper-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 18px;
+        }
+
+        .step-pill {
+            appearance: none;
+            border: 1px solid rgba(255, 240, 215, 0.14);
+            background: rgba(11, 10, 9, 0.88);
+            color: #9c9489;
+            font-family: var(--font-sans);
+            font-size: 12.5px;
+            font-weight: 500;
+            padding: 7px 14px;
+            border-radius: 999px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .step-pill:hover { color: #fff; border-color: rgba(255, 240, 215, 0.3); }
+        .step-pill.is-done { color: #34d399; border-color: rgba(16, 185, 129, 0.35); }
+        .step-pill.is-current {
+            background: var(--accent-red);
+            border-color: var(--accent-red);
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .stage-card {
+            display: none;
+            background: rgba(20, 18, 16, 0.94);
+            border: 1px solid var(--border-dark);
+            border-radius: 8px;
+            padding: 28px 30px;
+            box-shadow: 0 22px 50px rgba(0, 0, 0, 0.68);
+            flex-direction: column;
+            gap: 18px;
+            backdrop-filter: blur(10px);
+            animation: stageSwap 0.38s var(--ease-camera);
+        }
+
+        .stage-card.is-visible { display: flex; }
+
+        @keyframes stageSwap {
+            from { opacity: 0; transform: translateY(10px) scale(0.985); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .case-complete-card {
+            background: linear-gradient(155deg, rgba(16, 185, 129, 0.14) 0%, rgba(18, 16, 14, 0.96) 65%);
+            border: 1px solid rgba(16, 185, 129, 0.45);
+            border-radius: 8px;
+            padding: 36px 28px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+            box-shadow: 0 22px 50px rgba(0, 0, 0, 0.65);
+        }
+
+        .case-complete-card h3 {
+            font-family: var(--font-cond);
+            font-size: 30px;
+            text-transform: uppercase;
+            color: #34d399;
+            letter-spacing: 0.06em;
+        }
+
+        .case-complete-card p {
+            font-size: 15px;
+            color: #d6cfc2;
+            max-width: 520px;
+            line-height: 1.6;
+        }
+
+        .stage-card.stage-active { border-left: 4px solid var(--accent-amber); }
+        .stage-card.stage-completed { border-left: 4px solid var(--accent-emerald); opacity: 0.88; }
+
+        .stage-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border-dark);
+        }
+
+        .stage-heading-left { display: flex; align-items: center; gap: 12px; }
+
+        .stage-num-badge {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 10px;
+            background: rgba(217, 119, 6, 0.16);
+            color: #fbbf24;
+            border: 1px solid rgba(217, 119, 6, 0.4);
+        }
+
+        .stage-completed .stage-num-badge {
+            background: rgba(16, 185, 129, 0.16);
+            color: #34d399;
+            border-color: rgba(16, 185, 129, 0.4);
+        }
+
+        .stage-title {
+            font-family: var(--font-cond);
+            font-size: 22px;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            color: #faf6ee;
+        }
+
+        .stage-status-tag {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 4px 10px;
+            border-radius: 999px;
+        }
+
+        .stage-status-tag.done { background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.45); }
+        .stage-status-tag.active { background: rgba(217, 119, 6, 0.18); color: #fbbf24; border: 1px solid rgba(217, 119, 6, 0.45); }
+
+        .stage-story {
+            font-size: 15px;
+            line-height: 1.72;
+            color: #dfd8cc;
+            white-space: pre-line;
+            padding: 16px 18px;
+            background: rgba(0, 0, 0, 0.32);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 4px;
+        }
+
+        .stage-question {
+            font-family: var(--font-mono);
+            font-size: 15px;
+            font-weight: 700;
+            color: #fde68a;
+            line-height: 1.5;
+        }
+
+        .stage-completed .stage-question { color: #a7f3d0; }
+
+        .answers-form { display: flex; flex-direction: column; gap: 10px; }
+
+        .answer-option {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 13px 16px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.035);
+            border: 1px solid rgba(255, 255, 255, 0.11);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .answer-option:hover {
+            background: rgba(185, 28, 28, 0.14);
+            border-color: rgba(220, 38, 38, 0.55);
+            transform: translateX(3px);
+        }
+
+        .answer-option input[type="radio"] {
+            margin-top: 3px;
+            accent-color: var(--accent-red-bright);
+            width: 17px;
+            height: 17px;
+            flex-shrink: 0;
+        }
+
+        .answer-option:has(input:checked) {
+            background: rgba(185, 28, 28, 0.2);
+            border-color: var(--accent-red-bright);
+        }
+
+        .answer-text { font-size: 14.5px; line-height: 1.5; color: #f5f0e6; }
+
+        .btn-submit-answer {
+            align-self: flex-start;
+            margin-top: 6px;
+            padding: 12px 24px;
+            border: none;
+            background: var(--accent-red);
+            color: #fff;
+            font-family: var(--font-cond);
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(185, 28, 28, 0.35);
+            transition: transform 0.2s ease, background 0.2s ease;
+        }
+
+        .btn-submit-answer:hover {
+            background: var(--accent-red-bright);
+            transform: translateY(-2px);
+        }
+
+        .stage-completed-note {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-size: 13px;
+            color: #34d399;
+            padding: 10px 14px;
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            align-self: flex-start;
+        }
+
+        /* === FOLDER DRAWER MODALS (Evidence Folder & Suspects Folder) === */
+        .folder-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 130;
+            background: rgba(6, 6, 8, 0.84);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.28s ease, visibility 0.28s ease;
+        }
+
+        .folder-modal-backdrop.is-open { opacity: 1; visibility: visible; }
+
+        .folder-modal-sheet {
+            width: 100%;
+            max-width: 1020px;
+            max-height: 88vh;
+            overflow-y: auto;
+            background: linear-gradient(165deg, #1b1815 0%, #11100e 100%);
+            border: 1px solid var(--border-dark);
+            border-radius: 8px;
+            box-shadow: 0 32px 80px rgba(0, 0, 0, 0.85);
+            transform: scale(0.92) translateY(16px);
+            transition: transform 0.36s var(--ease-camera);
+        }
+
+        .folder-modal-backdrop.is-open .folder-modal-sheet { transform: scale(1) translateY(0); }
+
+        .sheet-header {
+            position: sticky;
+            top: 0;
+            z-index: 5;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 24px;
+            background: rgba(18, 16, 14, 0.96);
+            border-bottom: 1px solid var(--border-dark);
+        }
+
+        .sheet-title {
+            font-family: var(--font-cond);
+            font-size: 24px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #faf6ee;
+        }
+
+        .modal-close-btn {
+            appearance: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 1px solid var(--border-dark);
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text-light);
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-close-btn:hover { background: rgba(220, 38, 38, 0.28); }
+
+        .sheet-body { padding: 24px; }
+
+        /* Instagram-style Evidence Grid inside Evidence Folder */
+        .evidence-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .evidence-card {
+            background: #201d19;
+            border: 1px solid var(--border-dark);
+            border-radius: 8px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.25s var(--ease-camera), border-color 0.2s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .evidence-card:hover {
+            transform: translateY(-4px) scale(1.02);
+            border-color: var(--accent-amber);
+        }
+
+        .evidence-card.is-examined { border-color: rgba(16, 185, 129, 0.45); }
+
+        .ev-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 12px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+        }
+
+        .ev-badge {
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .ev-badge.new { background: rgba(217, 119, 6, 0.2); color: #fbbf24; }
+        .ev-badge.done { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+
+        .ev-square {
+            aspect-ratio: 1 / 1;
+            margin: 0 10px;
+            background: #12100e;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 6px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .ev-square img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: transform 0.35s var(--ease-camera);
+        }
+
+        .evidence-card:hover .ev-square img {
+            transform: scale(1.05);
+        }
+
+        .ev-title-line {
+            font-family: var(--font-cond);
+            font-size: 17px;
+            text-transform: uppercase;
+            color: #faf6ee;
+            margin-bottom: 2px;
+        }
+
+        .ev-bottom { padding: 12px; font-size: 12px; color: var(--text-muted); display: flex; flex-direction: column; gap: 4px; }
+
+        /* Suspects Collage Grid inside Suspects Folder */
+        .suspects-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 24px;
+        }
+
+        .suspect-card {
+            position: relative;
+            background: linear-gradient(160deg, var(--paper-bg) 0%, var(--paper-bg-deep) 100%);
+            color: var(--paper-ink);
+            padding: 18px;
+            border-radius: 3px;
+            box-shadow: 0 16px 32px rgba(0, 0, 0, 0.55);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .suspect-head { display: flex; gap: 14px; align-items: flex-start; }
+
+        .suspect-photo {
+            flex-shrink: 0;
+            width: 88px;
+            height: 112px;
+            background: #141210;
+            border: 3px solid #faf5e8;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .suspect-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .suspect-role { display: inline-block; font-family: var(--font-mono); font-size: 10px; font-weight: 700; text-transform: uppercase; padding: 2px 7px; background: rgba(26, 23, 20, 0.12); margin-bottom: 5px; }
+        .suspect-name { font-family: var(--font-cond); font-size: 20px; text-transform: uppercase; line-height: 1.15; }
+        .suspect-age { font-family: var(--font-mono); font-size: 12px; color: var(--paper-muted); margin-top: 3px; }
+        .suspect-bio { font-size: 13.5px; line-height: 1.58; color: #2d261f; border-top: 1px dashed rgba(26, 23, 20, 0.25); padding-top: 10px; }
+
+        .culprit-stamp {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            padding: 3px 9px;
+            border: 2px solid var(--accent-red);
+            color: var(--accent-red);
+            font-family: var(--font-cond);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            transform: rotate(8deg);
+            background: rgba(235, 225, 204, 0.92);
+        }
+
+        /* Single Evidence Zoom-In Detail Modal (z-index above Folder Modal) */
+        .detail-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 150;
+            background: rgba(4, 4, 6, 0.85);
+            backdrop-filter: blur(12px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.25s ease, visibility 0.25s ease;
+        }
+
+        .detail-modal-backdrop.is-open { opacity: 1; visibility: visible; }
+
+        .detail-modal {
+            width: 100%;
+            max-width: 520px;
+            background: linear-gradient(165deg, #1f1c18 0%, #13110f 100%);
+            border: 1px solid rgba(255, 240, 215, 0.18);
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 32px 80px rgba(0, 0, 0, 0.9);
+            transform: scale(0.88);
+            transition: transform 0.34s var(--ease-camera);
+        }
+
+        .detail-modal-backdrop.is-open .detail-modal { transform: scale(1); }
+
+        .detail-hero {
+            padding: 20px 24px 18px;
+            text-align: center;
+            background: radial-gradient(circle at 50% 35%, rgba(217, 119, 6, 0.14), #110f0d 72%);
+            border-bottom: 1px solid var(--border-dark);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .detail-img-wrap {
+            width: 210px;
+            height: 210px;
+            border-radius: 6px;
+            overflow: hidden;
+            border: 2px solid rgba(255, 240, 215, 0.16);
+            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65);
+            background: #0d0c0b;
+        }
+
+        .detail-img-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .detail-hero h3 { font-family: var(--font-cond); font-size: 24px; text-transform: uppercase; color: #faf6ee; }
+        .detail-loc { display: inline-block; font-family: var(--font-mono); font-size: 12px; color: #fbbf24; padding: 4px 12px; border: 1px solid rgba(217, 119, 6, 0.35); border-radius: 999px; }
+        .detail-body { padding: 22px 24px; display: flex; flex-direction: column; gap: 18px; }
+        .detail-desc { font-size: 15px; line-height: 1.65; color: #e7e2d9; white-space: pre-line; }
+        .detail-action-slot form { width: 100%; }
+
+        .btn-examine {
+            width: 100%;
+            padding: 13px 20px;
+            border: none;
+            border-radius: 6px;
+            background: linear-gradient(135deg, var(--accent-emerald) 0%, var(--accent-emerald-dark) 100%);
+            color: #06130e;
+            font-family: var(--font-cond);
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            cursor: pointer;
+        }
+
+        .modal-examined-done {
+            width: 100%;
+            text-align: center;
+            padding: 12px;
+            border-radius: 6px;
+            background: rgba(16, 185, 129, 0.14);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            color: #34d399;
+            font-family: var(--font-mono);
+            font-size: 12.5px;
+        }
+
+        .empty-box {
+            padding: 28px;
+            text-align: center;
+            font-family: var(--font-mono);
+            font-size: 13px;
+            color: var(--text-muted);
+            border: 1px dashed var(--border-dark);
+        }
+
+        @media (max-width: 960px) {
+            .hub-layout { grid-template-columns: 1fr; }
+            .dossier-newspaper { transform: none; }
+            .board-folder:nth-child(n) { transform: none; }
+        }
+
+        @media (max-width: 600px) {
+            .dossier-body-grid { grid-template-columns: 1fr; }
+            .dossier-photo { max-width: 240px; margin: 0 auto; }
+            .hud-case-title { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="board-backdrop"></div>
+    <div class="board-grain"></div>
+    <canvas id="snowCanvas"></canvas>
+
+    <!-- Floating Obsidian Pill Dock HUD -->
+    <header class="camera-hud">
+        <nav class="pill-dock"
+             aria-label="Навигация по делу"
+             th:with="totalEv=${evidence != null ? #lists.size(evidence) : 0},
+                      totalPers=${investigationPersons != null ? #lists.size(investigationPersons) : 0},
+                      totalStg=${stages != null ? #lists.size(stages) : 0},
+                      doneStg=${stages != null ? #lists.size(stages.?[completed]) : 0}">
+            <a class="pill-link" th:href="@{/investigations}">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+                </svg>
+                <span>К делам</span>
+            </a>
+            <span class="pill-sep"></span>
+            <button type="button" class="pill-btn" id="btnOpenEvidenceHud">
+                <span class="pill-count" th:text="${totalEv}">0</span>
+                <span>улик</span>
+            </button>
+            <span class="pill-sep"></span>
+            <button type="button" class="pill-btn" id="btnOpenSuspectsHud">
+                <span class="pill-count" th:text="${totalPers}">0</span>
+                <span>фигурантов</span>
+            </button>
+            <span class="pill-sep"></span>
+            <button type="button" class="pill-btn" id="btnScrollStagesHud">
+                <span class="pill-count" th:text="${doneStg} + '/' + ${totalStg}">0/0</span>
+                <span>этапов</span>
+            </button>
+            <span class="pill-sep"></span>
+            <button type="button" class="pill-btn" id="btnAudioToggle">
+                <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span id="audioBtnText">Звук</span>
+            </button>
+        </nav>
+    </header>
+
+    <!-- Toast Notification for answerCorrect -->
+    <div class="toast-container" th:if="${answerCorrect != null}">
+        <div class="noir-toast" id="answerToast" role="status"
+             th:classappend="${answerCorrect} ? ' toast-success' : ' toast-error'">
+            <div class="toast-icon" th:text="${answerCorrect} ? '✓' : '✕'">✓</div>
+            <div>
+                <div class="toast-title" th:text="${answerCorrect} ? 'Верно!' : 'Неверно, попробуй ещё раз'">Уведомление</div>
+                <div class="toast-msg"
+                     th:text="${answerCorrect} ? 'Версия подтверждена! Этап расследования закрыт.' : 'Ошибка зафиксирована. Проверь папки с уликами и показаниями фигурантов.'">
+                </div>
+            </div>
+            <button type="button" class="toast-close" id="toastCloseBtn" aria-label="Закрыть">×</button>
+            <div class="toast-timer-bar"></div>
+        </div>
+    </div>
+
+    <div class="board-viewport"
+         th:with="totalStages=${stages != null ? #lists.size(stages) : 0},
+                  completedStages=${stages != null ? #lists.size(stages.?[completed]) : 0},
+                  progressPct=${totalStages > 0 ? (completedStages * 100 / totalStages) : 0},
+                  totalEvidence=${evidence != null ? #lists.size(evidence) : 0},
+                  examinedEvidence=${evidence != null ? #lists.size(evidence.?[examined]) : 0},
+                  totalPersons=${investigationPersons != null ? #lists.size(investigationPersons) : 0}">
+
+        <!-- TOP HALF: INTERACTIVE DETECTIVE BOARD WITH FOLDERS & RED STRINGS -->
+        <section class="board-hub" id="boardHub">
+            <svg class="strings-svg" id="stringsSvg" aria-hidden="true">
+                <defs>
+                    <filter id="stringShadow" x="-15%" y="-15%" width="130%" height="130%">
+                        <feDropShadow dx="0" dy="5" stdDeviation="3.5" flood-color="#000000" flood-opacity="0.78"/>
+                    </filter>
+                </defs>
+                <g id="stringsGroup" filter="url(#stringShadow)"></g>
+            </svg>
+
+            <div class="hub-layout" id="hubLayout">
+                <!-- Left: Central Newspaper Dossier -->
+                <article class="dossier-newspaper">
+                    <span class="pushpin" id="dossierPin" aria-hidden="true"></span>
+
+                    <div class="news-header">
+                        <div>
+                            <div class="news-logo">ДОСЬЕ</div>
+                            <div style="font-family: var(--font-mono); font-size: 11px; color: var(--paper-muted);"
+                                 th:text="'АРХИВНОЕ ДЕЛО № ' + ${#numbers.formatInteger(investigation.id, 3)}">АРХИВНОЕ ДЕЛО № 001</div>
+                        </div>
+                        <div class="news-stamp solved" th:if="${investigation.status == 'COMPLETED'}">РАСКРЫТО</div>
+                        <div class="news-stamp" th:unless="${investigation.status == 'COMPLETED'}">НЕ РАСКРЫТО</div>
+                    </div>
+
+                    <h1 class="dossier-headline" th:text="${investigation.title}">Название расследования</h1>
+
+                    <div class="dossier-body-grid">
+                        <div class="dossier-photo">
+                            <img th:src="${investigation.coverImage != null and !#strings.isEmpty(investigation.coverImage)} ? @{${investigation.coverImage}} : '/images/detective-lieutenant.jpg'"
+                                 th:alt="${investigation.title}"
+                                 onerror="this.src='/images/detective-lieutenant.jpg'; this.onerror=null;">
+                        </div>
+                        <p class="dossier-text" th:text="${investigation.description}">Описание дела...</p>
+                    </div>
+
+                    <div class="progress-panel">
+                        <div class="progress-header">
+                            <span th:text="'ПРОГРЕСС ДЕЛА: ' + ${completedStages} + ' из ' + ${totalStages} + ' этапов'">ПРОГРЕСС</span>
+                            <span th:text="${progressPct} + '%'">0%</span>
+                        </div>
+                        <div class="progress-track">
+                            <div class="progress-fill" th:style="'width:' + ${progressPct} + '%'"></div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Right: Clickable Pinned Folders Linked by Red Strings -->
+                <div class="folders-stack">
+                    <!-- Folder 1: Evidence -->
+                    <button type="button" class="board-folder" id="folderEvidence" data-tab-label="ПАПКА №1 // ВЕЩДОКИ">
+                        <span class="pushpin" data-string-target="folder" aria-hidden="true"></span>
+                        <div class="folder-thumb">
+                            <img src="/images/evidence-photo.jpg" alt="Вещественные доказательства" onerror="this.style.display='none';">
+                        </div>
+                        <div class="folder-info">
+                            <div class="folder-title">Папка: Улики</div>
+                            <div class="folder-meta" th:text="'Собрано вещдоков по делу: ' + ${totalEvidence}">Всего улик: 0</div>
+                            <div class="folder-cta">Открыть папку вещдоков →</div>
+                        </div>
+                    </button>
+
+                    <!-- Folder 2: Suspects & Witnesses -->
+                    <button type="button" class="board-folder" id="folderSuspects" data-tab-label="ПАПКА №2 // ФИГУРАНТЫ">
+                        <span class="pushpin" data-string-target="folder" aria-hidden="true"></span>
+                        <div class="folder-thumb">
+                            <img src="/images/suspect-1.jpg" alt="Фигуранты" onerror="this.style.display='none';">
+                        </div>
+                        <div class="folder-info">
+                            <div class="folder-title">Папка: Подозреваемые</div>
+                            <div class="folder-meta" th:text="'Досье фигурантов и свидетелей: ' + ${totalPersons}">Досье: 0</div>
+                            <div class="folder-cta">Изучить лица и показания →</div>
+                        </div>
+                    </button>
+                </div>
+            </div>
+
+            <div class="scroll-cue">
+                <span class="scroll-cue-line"></span>
+                <span>↓ Пролистайте вниз к вопросам и этапам расследования ↓</span>
+                <span class="scroll-cue-line"></span>
+            </div>
+        </section>
+
+        <!-- BOTTOM HALF: SINGLE-SLOT STEPPER FOR STAGES & QUESTIONS -->
+        <section class="stages-wrapper" id="section-stages">
+            <div class="stages-banner">
+                <h2>Ход расследования — Вопросы следствия</h2>
+                <span th:text="'Пройдено: ' + ${completedStages} + ' из ' + ${totalStages}">Пройдено: 0 из 0</span>
+            </div>
+
+            <div class="empty-box" th:if="${stages == null or #lists.isEmpty(stages)}">
+                Этапы расследования ещё не добавлены.
+            </div>
+
+            <div th:if="${stages != null and !#lists.isEmpty(stages)}">
+                <!-- Stepper Pills -->
+                <div class="stepper-bar" id="stageStepperBar">
+                    <button type="button"
+                            class="step-pill"
+                            th:each="stage, iter : ${stages}"
+                            th:classappend="${stage.completed} ? ' is-done' : ''"
+                            th:attr="data-step-index=${iter.index}, data-completed=${stage.completed}">
+                        <span th:text="'Этап ' + ${#numbers.formatInteger(stage.stageNumber, 2)}">Этап 01</span>
+                        <span th:if="${stage.completed}">✓</span>
+                    </button>
+                </div>
+
+                <!-- Single Active Slot -->
+                <div class="stages-list" id="singleStageSlot">
+                    <div class="case-complete-card"
+                         id="allStagesDoneCard"
+                         th:if="${completedStages == totalStages}">
+                        <h3>✓ Все этапы дела раскрыты</h3>
+                        <p>Вы успешно собрали картину преступления и закрыли все вопросы следствия по этому делу. Вернитесь на доску, чтобы перейти к следующему расследованию или узнать итог карьеры.</p>
+                        <a class="btn-submit-answer" style="text-decoration: none; align-self: center;" th:href="@{/investigations}">
+                            Вернуться на доску дел →
+                        </a>
+                    </div>
+
+                    <article class="stage-card"
+                             th:each="stage, iter : ${stages}"
+                             th:classappend="${stage.completed} ? ' stage-completed' : ' stage-active'"
+                             th:attr="data-step-index=${iter.index}, data-completed=${stage.completed}">
+                        <div class="stage-header">
+                            <div class="stage-heading-left">
+                                <span class="stage-num-badge" th:text="'ЭТАП ' + ${#numbers.formatInteger(stage.stageNumber, 2)}">ЭТАП 01</span>
+                                <h3 class="stage-title" th:text="${stage.title}">Заголовок этапа</h3>
+                            </div>
+                            <span class="stage-status-tag done" th:if="${stage.completed}">✓ Пройден</span>
+                            <span class="stage-status-tag active" th:unless="${stage.completed}">● Текущий вопрос</span>
+                        </div>
+
+                        <div class="stage-story" th:text="${stage.storyText}">Сюжет этапа...</div>
+
+                        <p class="stage-question" th:text="'Вопрос следствия: ' + ${stage.question}">Вопрос следствия</p>
+
+                        <div class="stage-completed-note" th:if="${stage.completed}">
+                            ✓ Версия подтверждена. Этот этап расследования закрыт.
+                        </div>
+
+                        <form class="answers-form"
+                              th:unless="${stage.completed}"
+                              method="post"
+                              th:action="@{/investigations/{investigationId}/stages/{stageId}/answer(investigationId=${investigation.id},stageId=${stage.id})}">
+                            <label class="answer-option" th:each="answer : ${answersByStage[stage.id]}">
+                                <input type="radio" name="answerId" th:value="${answer.id}" required>
+                                <span class="answer-text" th:text="${answer.answerText}">Вариант ответа</span>
+                            </label>
+                            <button type="submit" class="btn-submit-answer">Ответить и перейти дальше →</button>
+                        </form>
+                    </article>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- FOLDER MODAL 1: EVIDENCE (Instagram-style Cards) -->
+    <div class="folder-modal-backdrop" id="evidenceFolderModal" role="dialog" aria-modal="true" aria-label="Папка с уликами">
+        <div class="folder-modal-sheet">
+            <div class="sheet-header">
+                <h3 class="sheet-title">📂 Папка №1 — Улики по делу</h3>
+                <button type="button" class="modal-close-btn" data-close-modal="evidenceFolderModal" aria-label="Закрыть">×</button>
+            </div>
+            <div class="sheet-body">
+                <div class="empty-box" th:if="${evidence == null or #lists.isEmpty(evidence)}">
+                    По этому делу пока не зафиксировано улик.
+                </div>
+
+                <div class="evidence-grid" th:if="${evidence != null and !#lists.isEmpty(evidence)}">
+                    <article class="evidence-card"
+                             th:each="ev : ${evidence}"
+                             th:attr="data-ev-id=${ev.id},
+                                      data-ev-title=${ev.title},
+                                      data-ev-location=${ev.foundLocation},
+                                      data-ev-description=${ev.description},
+                                      data-ev-img=@{'/images/evidence/ev-' + ${ev.id} + '.svg'}">
+                        <div class="ev-top">
+                            <span th:text="'УЛИКА #' + ${#numbers.formatInteger(ev.id, 2)}">УЛИКА #01</span>
+                        </div>
+                        <div class="ev-square">
+                            <img th:src="@{'/images/evidence/ev-' + ${ev.id} + '.svg'}"
+                                 th:alt="${ev.title}"
+                                 onerror="this.src='/images/evidence-photo.jpg'; this.onerror=null;">
+                        </div>
+                        <div class="ev-bottom">
+                            <div class="ev-title-line" th:text="${ev.title}">Название улики</div>
+                            <span th:text="'📍 ' + ${ev.foundLocation}">Место находки</span>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOLDER MODAL 2: SUSPECTS & WITNESSES (Torn-Paper Monochrome Portraits) -->
+    <div class="folder-modal-backdrop" id="suspectsFolderModal" role="dialog" aria-modal="true" aria-label="Папка с фигурантами">
+        <div class="folder-modal-sheet">
+            <div class="sheet-header">
+                <h3 class="sheet-title">👤 Папка №2 — Фигуранты и свидетели</h3>
+                <button type="button" class="modal-close-btn" data-close-modal="suspectsFolderModal" aria-label="Закрыть">×</button>
+            </div>
+            <div class="sheet-body">
+                <div class="empty-box" th:if="${investigationPersons == null or #lists.isEmpty(investigationPersons)}">
+                    Список фигурантов по этому делу пуст.
+                </div>
+
+                <div class="suspects-grid" th:if="${investigationPersons != null and !#lists.isEmpty(investigationPersons)}">
+                    <article class="suspect-card" th:each="person, iter : ${investigationPersons}">
+                        <div class="culprit-stamp" th:if="${investigation.status == 'COMPLETED' and person.culprit}">ВИНОВЕН</div>
+
+                        <div class="suspect-head">
+                            <div class="suspect-photo">
+                                <img th:src="${person.photoPath != null and !#strings.isEmpty(person.photoPath)} ? @{${person.photoPath}} : @{'/images/suspect-' + ${(iter.index % 3) + 1} + '.jpg'}"
+                                     th:alt="${person.name}"
+                                     th:attr="data-fallback=@{'/images/suspect-' + ${(iter.index % 3) + 1} + '.jpg'}"
+                                     onerror="if(this.src !== location.origin + this.dataset.fallback){this.src=this.dataset.fallback;}else{this.style.display='none';}">
+                            </div>
+                            <div>
+                                <span class="suspect-role" th:text="${person.role}">Роль</span>
+                                <h4 class="suspect-name" th:text="${person.name}">Имя</h4>
+                                <div class="suspect-age" th:text="'Возраст: ' + ${person.age} + ' лет'">Возраст</div>
+                            </div>
+                        </div>
+                        <p class="suspect-bio" th:text="${person.biography}">Биография...</p>
+                    </article>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SINGLE EVIDENCE ZOOM-IN DETAIL MODAL (No 'Mark as Examined' button) -->
+    <div class="detail-modal-backdrop" id="evidenceDetailModal" role="dialog" aria-modal="true">
+        <div class="detail-modal">
+            <div class="sheet-header">
+                <span style="font-family: var(--font-mono); font-size: 12px;" id="detailEvCode">УЛИКА #01</span>
+                <button type="button" class="modal-close-btn" id="detailCloseBtn" aria-label="Закрыть">×</button>
+            </div>
+            <div class="detail-hero">
+                <div class="detail-img-wrap">
+                    <img id="detailEvImg" src="/images/evidence-photo.jpg" alt="Фото улики" onerror="this.src='/images/evidence-photo.jpg'; this.onerror=null;">
+                </div>
+                <h3 id="detailEvTitle">Название улики</h3>
+                <span class="detail-loc" id="detailEvLoc">📍 Место находки</span>
+            </div>
+            <div class="detail-body">
+                <p class="detail-desc" id="detailEvDesc">Описание улики...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+
+            /* === Sync Theme (Noir / Arctic) === */
+            if (localStorage.getItem('casebook_theme') === 'arctic') {
+                document.body.classList.add('theme-arctic');
+            }
+
+            /* === Subtle Web Audio Noir Ambience === */
+            const SoundEngine = (function () {
+                let ctx = null;
+                let masterGain = null;
+                let running = false;
+                let enabled = localStorage.getItem('casebook_audio') === 'on';
+
+                function start() {
+                    if (running || !enabled) return;
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) return;
+                    ctx = new AudioCtx();
+                    masterGain = ctx.createGain();
+                    masterGain.gain.value = 1;
+                    masterGain.connect(ctx.destination);
+                    running = true;
+
+                    const notes = [73.42, 73.42, 87.31, 65.41, 73.42, 82.41, 69.30, 55.00];
+                    let step = 0;
+
+                    function playBeat() {
+                        if (!enabled || !ctx || ctx.state !== 'running') return;
+                        const now = ctx.currentTime;
+                        const osc = ctx.createOscillator();
+                        const filter = ctx.createBiquadFilter();
+                        const gain = ctx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(notes[step++ % notes.length], now);
+                        filter.type = 'lowpass';
+                        filter.frequency.setValueAtTime(210, now);
+                        gain.gain.setValueAtTime(0.0001, now);
+                        gain.gain.exponentialRampToValueAtTime(0.04, now + 0.08);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.35);
+                        osc.connect(filter);
+                        filter.connect(gain);
+                        gain.connect(masterGain);
+                        osc.start(now);
+                        osc.stop(now + 1.4);
+                    }
+                    playBeat();
+                    setInterval(playBeat, 1450);
+                }
+
+                function setEnabled(val) {
+                    enabled = val;
+                    localStorage.setItem('casebook_audio', val ? 'on' : 'off');
+                    if (val) {
+                        if (!running) start();
+                        if (ctx && ctx.state === 'suspended') ctx.resume();
+                        if (masterGain && ctx) masterGain.gain.setTargetAtTime(1, ctx.currentTime, 0.1);
+                    } else if (masterGain && ctx) {
+                        masterGain.gain.setTargetAtTime(0, ctx.currentTime, 0.1);
+                    }
+                }
+
+                return { isEnabled: () => enabled, setEnabled, tryStart: () => { if (enabled) start(); } };
+            })();
+
+            const btnAudioToggle = document.getElementById('btnAudioToggle');
+            const audioBtnText = document.getElementById('audioBtnText');
+            function updateAudioBtn() {
+                if (!btnAudioToggle) return;
+                const on = SoundEngine.isEnabled();
+                if (audioBtnText) audioBtnText.textContent = on ? 'Звук вкл' : 'Звук';
+                btnAudioToggle.classList.toggle('active', on);
+            }
+            updateAudioBtn();
+
+            if (btnAudioToggle) {
+                btnAudioToggle.addEventListener('click', () => {
+                    SoundEngine.setEnabled(!SoundEngine.isEnabled());
+                    updateAudioBtn();
+                });
+            }
+            document.addEventListener('click', () => SoundEngine.tryStart(), { once: true });
+
+            /* === Arctic Snow === */
+            const snowCanvas = document.getElementById('snowCanvas');
+            const snowCtx = snowCanvas ? snowCanvas.getContext('2d') : null;
+            let flakes = [];
+            function initSnow() {
+                if (!snowCanvas || !snowCtx) return;
+                snowCanvas.width = window.innerWidth;
+                snowCanvas.height = window.innerHeight;
+                flakes = Array.from({ length: 75 }, () => ({
+                    x: Math.random() * snowCanvas.width,
+                    y: Math.random() * snowCanvas.height,
+                    r: Math.random() * 2.2 + 0.8,
+                    vx: Math.random() * 1.3 + 0.5,
+                    vy: Math.random() * 1.5 + 0.7,
+                    o: Math.random() * 0.5 + 0.25
+                }));
+            }
+            function renderSnow() {
+                if (snowCtx && document.body.classList.contains('theme-arctic') && !prefersReducedMotion) {
+                    snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+                    flakes.forEach(f => {
+                        f.x += f.vx; f.y += f.vy;
+                        if (f.y > snowCanvas.height) { f.y = -5; f.x = Math.random() * snowCanvas.width; }
+                        if (f.x > snowCanvas.width) { f.x = -5; }
+                        snowCtx.beginPath();
+                        snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                        snowCtx.fillStyle = `rgba(224, 242, 254, ${f.o})`;
+                        snowCtx.fill();
+                    });
+                }
+                requestAnimationFrame(renderSnow);
+            }
+            initSnow();
+            requestAnimationFrame(renderSnow);
+
+            /* === Toast Auto-Hide (4s) === */
+            const answerToast = document.getElementById('answerToast');
+            const toastCloseBtn = document.getElementById('toastCloseBtn');
+            function dismissToast() {
+                if (!answerToast || answerToast.classList.contains('is-hiding')) return;
+                answerToast.classList.add('is-hiding');
+                setTimeout(() => { if (answerToast.parentNode) answerToast.parentNode.remove(); }, 450);
+            }
+            if (answerToast) {
+                const timer = setTimeout(dismissToast, 4000);
+                if (toastCloseBtn) toastCloseBtn.addEventListener('click', () => { clearTimeout(timer); dismissToast(); });
+            }
+
+            /* === Red Strings connecting Central Dossier to Pinned Folders === */
+            const boardHub = document.getElementById('boardHub');
+            const stringsGroup = document.getElementById('stringsGroup');
+            const dossierPin = document.getElementById('dossierPin');
+
+            function drawRedStrings() {
+                if (!boardHub || !stringsGroup || !dossierPin) return;
+                const hubRect = boardHub.getBoundingClientRect();
+                const origRect = dossierPin.getBoundingClientRect();
+                const o = {
+                    x: origRect.left + origRect.width / 2 - hubRect.left,
+                    y: origRect.top + origRect.height / 2 - hubRect.top
+                };
+
+                stringsGroup.innerHTML = '';
+                const targets = Array.from(document.querySelectorAll('[data-string-target="folder"]'));
+                targets.forEach((pin, idx) => {
+                    const r = pin.getBoundingClientRect();
+                    const t = { x: r.left + r.width / 2 - hubRect.left, y: r.top + r.height / 2 - hubRect.top };
+                    const dist = Math.hypot(t.x - o.x, t.y - o.y);
+                    const sag = Math.min(80, Math.max(22, dist * 0.14));
+                    const cx = (o.x + t.x) / 2;
+                    const cy = (o.y + t.y) / 2 + sag;
+
+                    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                    path.setAttribute('d', `M ${o.x.toFixed(1)} ${o.y.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${t.x.toFixed(1)} ${t.y.toFixed(1)}`);
+                    path.setAttribute('fill', 'none');
+                    path.setAttribute('stroke', idx % 2 === 0 ? '#dc2626' : '#a81c1c');
+                    path.setAttribute('stroke-width', '2.3');
+                    path.setAttribute('stroke-linecap', 'round');
+                    path.setAttribute('opacity', '0.9');
+                    stringsGroup.appendChild(path);
+                });
+            }
+
+            /* === 2.5D Parallax === */
+            const backdropEl = document.querySelector('.board-backdrop');
+            const stringsSvg = document.getElementById('stringsSvg');
+            let targetX = 0, targetY = 0, currentX = 0, currentY = 0;
+
+            if (!prefersReducedMotion && !isTouch) {
+                window.addEventListener('mousemove', (e) => {
+                    if (document.body.classList.contains('modal-open')) return;
+                    targetX = (e.clientX / window.innerWidth - 0.5) * 2;
+                    targetY = (e.clientY / window.innerHeight - 0.5) * 2;
+                }, { passive: true });
+
+                function animateParallax() {
+                    if (!document.body.classList.contains('modal-open')) {
+                        currentX += (targetX - currentX) * 0.07;
+                        currentY += (targetY - currentY) * 0.07;
+                        if (backdropEl) backdropEl.style.transform = `translate3d(${(-currentX * 14).toFixed(2)}px, ${(-currentY * 10).toFixed(2)}px, 0)`;
+                        if (stringsSvg) stringsSvg.style.transform = `translate3d(${(-currentX * 6).toFixed(2)}px, ${(-currentY * 4).toFixed(2)}px, 0)`;
+                    }
+                    requestAnimationFrame(animateParallax);
+                }
+                requestAnimationFrame(animateParallax);
+            }
+
+            /* === Folder Modals === */
+            function openFolderModal(id) {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.classList.add('is-open');
+                document.body.classList.add('modal-open');
+            }
+
+            function closeFolderModal(id) {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.classList.remove('is-open');
+                if (!document.querySelector('.folder-modal-backdrop.is-open, .detail-modal-backdrop.is-open')) {
+                    document.body.classList.remove('modal-open');
+                }
+            }
+
+            document.getElementById('folderEvidence')?.addEventListener('click', () => openFolderModal('evidenceFolderModal'));
+            document.getElementById('btnOpenEvidenceHud')?.addEventListener('click', () => openFolderModal('evidenceFolderModal'));
+            document.getElementById('folderSuspects')?.addEventListener('click', () => openFolderModal('suspectsFolderModal'));
+            document.getElementById('btnOpenSuspectsHud')?.addEventListener('click', () => openFolderModal('suspectsFolderModal'));
+
+            const scrollToStages = () => document.getElementById('section-stages')?.scrollIntoView({ behavior: 'smooth' });
+            document.getElementById('folderStages')?.addEventListener('click', scrollToStages);
+            document.getElementById('btnScrollStagesHud')?.addEventListener('click', scrollToStages);
+
+            document.querySelectorAll('[data-close-modal]').forEach(btn => {
+                btn.addEventListener('click', () => closeFolderModal(btn.dataset.closeModal));
+            });
+
+            document.querySelectorAll('.folder-modal-backdrop').forEach(backdrop => {
+                backdrop.addEventListener('click', (e) => {
+                    if (e.target === backdrop) closeFolderModal(backdrop.id);
+                });
+            });
+
+            /* === Smooth, comfortable auto-scroll to Stages after answer POST redirect === */
+            document.querySelectorAll('.answers-form').forEach(form => {
+                form.addEventListener('submit', () => {
+                    sessionStorage.setItem('casebook_scroll_stages', '1');
+                });
+            });
+
+            function smoothScrollToElement(targetEl, durationMs) {
+                const startY = window.scrollY || window.pageYOffset;
+                const targetY = Math.max(0, targetEl.getBoundingClientRect().top + startY - 76);
+                const distance = targetY - startY;
+                if (Math.abs(distance) < 4) return;
+
+                const startTime = performance.now();
+                function easeOutCubic(t) {
+                    return 1 - Math.pow(1 - t, 3);
+                }
+                function step(now) {
+                    const elapsed = now - startTime;
+                    const progress = Math.min(1, elapsed / durationMs);
+                    window.scrollTo(0, startY + distance * easeOutCubic(progress));
+                    if (progress < 1) requestAnimationFrame(step);
+                }
+                requestAnimationFrame(step);
+            }
+
+            if (sessionStorage.getItem('casebook_scroll_stages') === '1' || document.getElementById('answerToast')) {
+                sessionStorage.removeItem('casebook_scroll_stages');
+                const stagesEl = document.getElementById('section-stages');
+                if (stagesEl) {
+                    setTimeout(() => smoothScrollToElement(stagesEl, 720), 140);
+                }
+            }
+
+            /* === Single-Slot Stage Stepper === */
+            const stageCards = Array.from(document.querySelectorAll('#singleStageSlot .stage-card'));
+            const stepPills = Array.from(document.querySelectorAll('#stageStepperBar .step-pill'));
+            const allStagesDoneCard = document.getElementById('allStagesDoneCard');
+
+            function showStageAt(index) {
+                if (allStagesDoneCard) allStagesDoneCard.style.display = 'none';
+                stageCards.forEach((card, i) => card.classList.toggle('is-visible', i === index));
+                stepPills.forEach((pill, i) => pill.classList.toggle('is-current', i === index));
+            }
+
+            if (stageCards.length > 0) {
+                const firstActiveIdx = stageCards.findIndex(c => c.dataset.completed !== 'true');
+                if (firstActiveIdx >= 0) {
+                    showStageAt(firstActiveIdx);
+                } else if (allStagesDoneCard) {
+                    stageCards.forEach(c => c.classList.remove('is-visible'));
+                    stepPills.forEach(p => p.classList.remove('is-current'));
+                } else {
+                    showStageAt(stageCards.length - 1);
+                }
+
+                stepPills.forEach((pill, idx) => {
+                    pill.addEventListener('click', () => showStageAt(idx));
+                });
+            }
+
+            /* === Single Evidence Zoom-In Detail Modal === */
+            const detailBackdrop = document.getElementById('evidenceDetailModal');
+            const detailCloseBtn = document.getElementById('detailCloseBtn');
+            const detailEvCode = document.getElementById('detailEvCode');
+            const detailEvImg = document.getElementById('detailEvImg');
+            const detailEvTitle = document.getElementById('detailEvTitle');
+            const detailEvLoc = document.getElementById('detailEvLoc');
+            const detailEvDesc = document.getElementById('detailEvDesc');
+
+            function closeDetailModal() {
+                detailBackdrop?.classList.remove('is-open');
+                if (!document.querySelector('.folder-modal-backdrop.is-open')) {
+                    document.body.classList.remove('modal-open');
+                }
+            }
+
+            document.querySelectorAll('.evidence-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    detailEvCode.textContent = 'УЛИКА #' + (card.dataset.evId || '');
+                    detailEvTitle.textContent = card.dataset.evTitle || '';
+                    detailEvLoc.textContent = '📍 ' + (card.dataset.evLocation || '');
+                    detailEvDesc.textContent = card.dataset.evDescription || '';
+                    if (detailEvImg) {
+                        detailEvImg.src = card.dataset.evImg || '/images/evidence-photo.jpg';
+                    }
+                    detailBackdrop.classList.add('is-open');
+                    document.body.classList.add('modal-open');
+                });
+            });
+
+            detailCloseBtn?.addEventListener('click', closeDetailModal);
+            detailBackdrop?.addEventListener('click', (e) => { if (e.target === detailBackdrop) closeDetailModal(); });
+
+            window.addEventListener('keydown', (e) => {
+                if (e.key !== 'Escape') return;
+                if (detailBackdrop?.classList.contains('is-open')) {
+                    closeDetailModal();
+                } else {
+                    closeFolderModal('evidenceFolderModal');
+                    closeFolderModal('suspectsFolderModal');
+                }
+            });
+
+            window.addEventListener('resize', () => { initSnow(); requestAnimationFrame(drawRedStrings); });
+            window.addEventListener('load', drawRedStrings);
+            if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawRedStrings);
+            requestAnimationFrame(drawRedStrings);
+        })();
+    </script>
+</body>
+</html>

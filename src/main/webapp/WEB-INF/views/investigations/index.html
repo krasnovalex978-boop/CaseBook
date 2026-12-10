@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Casebook — Доска расследований</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&family=PT+Mono&family=Playfair+Display:ital,wght@0,700;0,900;1,700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-board: #14110e;
+            --surface-dark: rgba(18, 16, 14, 0.88);
+            --border-dark: rgba(255, 240, 215, 0.12);
+            --paper-bg: #ebe1cc;
+            --paper-bg-deep: #d9cbb0;
+            --paper-ink: #1a1714;
+            --paper-muted: #554c42;
+            --text-light: #efeae0;
+            --text-muted: #aba092;
+            --accent-red: #b91c1c;
+            --accent-red-bright: #dc2626;
+            --accent-amber: #d97706;
+            --accent-emerald: #15803d;
+            --font-display: 'Playfair Display', Georgia, serif;
+            --font-cond: 'Oswald', sans-serif;
+            --font-mono: 'PT Mono', monospace;
+            --font-sans: 'Inter', -apple-system, sans-serif;
+            --ease-camera: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        body.theme-arctic {
+            --bg-board: #0b131d;
+            --surface-dark: rgba(11, 20, 32, 0.9);
+            --border-dark: rgba(186, 230, 253, 0.16);
+            --paper-bg: #e2e8f0;
+            --paper-bg-deep: #cbd5e1;
+            --paper-ink: #0f172a;
+            --paper-muted: #475569;
+            --text-light: #e2e8f0;
+            --text-muted: #94a3b8;
+            --accent-amber: #38bdf8;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html, body {
+            min-height: 100%;
+            background-color: var(--bg-board);
+            color: var(--text-light);
+            font-family: var(--font-sans);
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* === 2.5D Realistic Corkboard / Arctic Background === */
+        .board-backdrop {
+            position: fixed;
+            inset: -44px;
+            z-index: 0;
+            pointer-events: none;
+            background-color: #19130e;
+            background-image:
+                radial-gradient(ellipse 68% 58% at 18% 12%, rgba(245, 180, 90, 0.22), transparent 62%),
+                radial-gradient(circle at 50% 50%, rgba(12, 10, 8, 0.18) 0%, rgba(7, 6, 5, 0.78) 100%),
+                url('/images/board-noir-bg.jpg');
+            background-size: cover;
+            background-position: center;
+            transition: background-image 0.9s ease, filter 0.9s ease;
+            will-change: transform;
+        }
+
+        body.theme-arctic .board-backdrop {
+            background-color: #0c1724;
+            background-image:
+                radial-gradient(ellipse 70% 55% at 18% 10%, rgba(125, 211, 252, 0.22), transparent 62%),
+                radial-gradient(circle at 50% 50%, rgba(8, 17, 29, 0.25) 0%, rgba(4, 10, 18, 0.82) 100%),
+                url('/images/board-arctic-bg.jpg');
+        }
+
+        .board-grain {
+            position: fixed;
+            inset: 0;
+            z-index: 2;
+            pointer-events: none;
+            opacity: 0.065;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        }
+
+        .arctic-frost-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 3;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.9s ease;
+            box-shadow: inset 0 0 110px rgba(186, 230, 253, 0.24), inset 0 0 36px rgba(224, 242, 254, 0.22);
+        }
+
+        body.theme-arctic .arctic-frost-overlay { opacity: 1; }
+
+        #snowCanvas {
+            position: fixed;
+            inset: 0;
+            z-index: 4;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.9s ease;
+        }
+
+        body.theme-arctic #snowCanvas { opacity: 1; }
+
+        .vignette-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 80;
+            pointer-events: none;
+            background: radial-gradient(circle at 50% 50%, transparent 54%, rgba(0, 0, 0, 0.68) 100%);
+            transition: background 0.4s ease;
+        }
+
+        body.is-transitioning .vignette-overlay {
+            background: radial-gradient(circle at 50% 50%, rgba(10, 8, 7, 0.35) 0%, rgba(0, 0, 0, 0.96) 85%);
+        }
+
+        /* === Widescreen Cinematic Trailer Player (BASE / SPB / ARCTIC) === */
+        .trailer-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 220;
+            background: #040405;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 1;
+            visibility: visible;
+            transition: opacity 0.6s ease, visibility 0.6s ease;
+            overflow: hidden;
+        }
+
+        .trailer-overlay.is-hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .trailer-letterbox {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .trailer-letterbox::before,
+        .trailer-letterbox::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 9vh;
+            background: #000;
+            z-index: 10;
+            pointer-events: none;
+        }
+        .trailer-letterbox::before { top: 0; }
+        .trailer-letterbox::after { bottom: 0; }
+
+        .trailer-bg-img {
+            position: absolute;
+            inset: -8%;
+            width: 116%;
+            height: 116%;
+            object-fit: cover;
+            filter: grayscale(0.55) contrast(1.22) brightness(0.45);
+            transform: scale(1.04);
+            transition: opacity 0.7s ease, filter 0.7s ease;
+            animation: kenBurns 14s linear infinite alternate;
+        }
+
+        .trailer-overlay.mode-arctic .trailer-bg-img {
+            filter: saturate(0.75) hue-rotate(175deg) contrast(1.18) brightness(0.42);
+        }
+
+        @keyframes kenBurns {
+            from { transform: scale(1.02) translate3d(-1.5%, -1%, 0); }
+            to   { transform: scale(1.16) translate3d(2%, 1.5%, 0); }
+        }
+
+        .trailer-vignette {
+            position: absolute;
+            inset: 0;
+            z-index: 4;
+            background:
+                radial-gradient(circle at 50% 50%, transparent 25%, rgba(0, 0, 0, 0.88) 100%),
+                repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.02) 0px, rgba(255, 255, 255, 0.02) 1px, transparent 1px, transparent 3px);
+            pointer-events: none;
+        }
+
+        .trailer-stage {
+            position: relative;
+            z-index: 8;
+            max-width: 860px;
+            padding: 0 28px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .trailer-chapter-tag {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            letter-spacing: 0.28em;
+            text-transform: uppercase;
+            color: #dc2626;
+            padding: 5px 14px;
+            border: 1px solid rgba(220, 38, 38, 0.55);
+            background: rgba(15, 6, 6, 0.72);
+            animation: slideFadeIn 0.7s var(--ease-camera);
+        }
+
+        .trailer-overlay.mode-spb .trailer-chapter-tag {
+            color: #fbbf24;
+            border-color: rgba(251, 191, 36, 0.55);
+        }
+
+        .trailer-overlay.mode-arctic .trailer-chapter-tag {
+            color: #38bdf8;
+            border-color: rgba(56, 189, 248, 0.55);
+        }
+
+        .trailer-headline {
+            font-family: var(--font-cond);
+            font-size: clamp(36px, 6.2vw, 70px);
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            line-height: 1.04;
+            color: #faf6ee;
+            text-shadow: 0 10px 40px rgba(0, 0, 0, 0.9);
+            transition: opacity 0.45s ease, transform 0.55s var(--ease-camera);
+        }
+
+        .trailer-sub {
+            font-family: var(--font-mono);
+            font-size: clamp(14px, 1.8vw, 17px);
+            line-height: 1.6;
+            color: #d6cfc2;
+            max-width: 640px;
+            transition: opacity 0.45s ease, transform 0.55s var(--ease-camera);
+        }
+
+        .trailer-stage.is-fading .trailer-headline,
+        .trailer-stage.is-fading .trailer-sub {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+
+        @keyframes slideFadeIn {
+            from { opacity: 0; transform: translateY(14px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .trailer-controls {
+            position: absolute;
+            bottom: 2.2vh;
+            left: 28px;
+            right: 28px;
+            z-index: 15;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .trailer-progress-wrap {
+            flex: 1;
+            max-width: 460px;
+            height: 3px;
+            background: rgba(255, 255, 255, 0.16);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .trailer-progress-fill {
+            height: 100%;
+            width: 0%;
+            background: #dc2626;
+            transition: width 0.2s linear;
+        }
+
+        .trailer-overlay.mode-spb .trailer-progress-fill { background: #fbbf24; }
+        .trailer-overlay.mode-arctic .trailer-progress-fill { background: #38bdf8; }
+
+        .btn-skip-trailer {
+            appearance: none;
+            padding: 9px 20px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 240, 215, 0.25);
+            background: rgba(255, 255, 255, 0.08);
+            color: #faf6ee;
+            font-family: var(--font-sans);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s ease, border-color 0.2s ease;
+        }
+
+        .btn-skip-trailer:hover {
+            background: var(--accent-red);
+            border-color: var(--accent-red);
+        }
+
+        .pill-intro-wrap {
+            display: inline-flex;
+            align-items: center;
+            border-radius: 999px;
+            padding-right: 4px;
+        }
+
+        .pill-intro-wrap.is-hidden { display: none; }
+
+        .pill-dismiss-x {
+            appearance: none;
+            border: none;
+            background: transparent;
+            color: #7c7469;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            font-size: 14px;
+            line-height: 1;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.18s ease, color 0.18s ease;
+        }
+
+        .pill-dismiss-x:hover {
+            background: rgba(220, 38, 38, 0.25);
+            color: #fff;
+        }
+
+        /* === Outcome Modal (Captain SPb vs Polar Circle Exile) === */
+        .outcome-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 190;
+            background: rgba(5, 7, 10, 0.88);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.4s ease, visibility 0.4s ease;
+        }
+
+        .outcome-overlay.is-open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .outcome-card {
+            max-width: 640px;
+            width: 100%;
+            background: linear-gradient(160deg, #efe5cf 0%, #d8cbb0 100%);
+            color: #161310;
+            padding: 32px;
+            border-radius: 4px;
+            box-shadow: 0 32px 80px rgba(0, 0, 0, 0.85);
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            border: 3px double #1a1714;
+        }
+
+        .outcome-card.outcome-arctic {
+            background: linear-gradient(160deg, #dbeafe 0%, #bfdbfe 100%);
+            border-color: #1e3a8a;
+            color: #0f172a;
+        }
+
+        .outcome-stamp {
+            padding: 7px 18px;
+            border: 3px solid var(--accent-red);
+            color: var(--accent-red);
+            font-family: var(--font-cond);
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            transform: rotate(-4deg);
+        }
+
+        .outcome-card.outcome-promo .outcome-stamp {
+            border-color: #15803d;
+            color: #15803d;
+        }
+
+        .outcome-title {
+            font-family: var(--font-cond);
+            font-size: 34px;
+            text-transform: uppercase;
+            line-height: 1.1;
+        }
+
+        .outcome-desc {
+            font-size: 15px;
+            line-height: 1.6;
+            max-width: 520px;
+        }
+
+        /* === Camera Viewport & Header === */
+        .camera-viewport {
+            position: relative;
+            z-index: 10;
+            min-height: 100vh;
+            perspective: 1400px;
+            overflow-x: hidden;
+        }
+
+        .camera-rig {
+            transform-origin: center center;
+            transition: transform 0.42s var(--ease-camera), opacity 0.42s ease;
+            will-change: transform;
+        }
+
+        .noir-header {
+            max-width: 1320px;
+            margin: 0 auto;
+            padding: 28px 24px 18px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 18px;
+            border-bottom: 1px solid var(--border-dark);
+        }
+
+        .brand-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: var(--accent-amber);
+            margin-bottom: 6px;
+        }
+
+        .rec-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-red-bright);
+            box-shadow: 0 0 10px rgba(220, 38, 38, 0.85);
+            animation: pulseDot 2s infinite ease-in-out;
+        }
+
+        @keyframes pulseDot {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.35; }
+        }
+
+        .brand-title {
+            font-family: var(--font-display);
+            font-size: clamp(30px, 4.2vw, 46px);
+            font-weight: 900;
+            letter-spacing: 0.02em;
+            color: #faf6ee;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.8);
+            text-transform: uppercase;
+        }
+
+        .brand-subtitle {
+            font-size: 13.5px;
+            color: var(--text-muted);
+            max-width: 520px;
+            margin-top: 4px;
+        }
+
+        .header-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Floating Obsidian Pill Dock (inspired by user reference, noir-adapted) */
+        .pill-dock {
+            display: inline-flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 2px;
+            padding: 5px 8px;
+            background: rgba(11, 10, 9, 0.94);
+            border: 1px solid rgba(255, 240, 215, 0.14);
+            border-radius: 999px;
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 240, 215, 0.08);
+            backdrop-filter: blur(14px);
+        }
+
+        .pill-sep {
+            width: 1px;
+            height: 18px;
+            background: rgba(255, 240, 215, 0.14);
+            margin: 0 4px;
+            flex-shrink: 0;
+        }
+
+        .pill-stat {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 6px;
+            padding: 6px 11px;
+            font-size: 13px;
+            color: #9c9489;
+            white-space: nowrap;
+        }
+
+        .pill-stat strong {
+            font-family: var(--font-sans);
+            font-size: 14px;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .pill-stat strong.val-solved { color: #34d399; }
+        .pill-stat strong.val-warn { color: #fbbf24; }
+        .pill-stat strong.val-danger { color: #f87171; }
+
+        .pill-btn {
+            appearance: none;
+            border: none;
+            background: transparent;
+            color: #a69d91;
+            font-family: var(--font-sans);
+            font-size: 13px;
+            font-weight: 500;
+            padding: 7px 13px;
+            border-radius: 999px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            transition: background 0.18s ease, color 0.18s ease;
+            white-space: nowrap;
+        }
+
+        .pill-btn:hover {
+            background: rgba(255, 240, 215, 0.08);
+            color: #ffffff;
+        }
+
+        .pill-btn.active,
+        .pill-btn.is-active {
+            background: rgba(255, 240, 215, 0.13);
+            color: #ffffff;
+        }
+
+        .pill-btn.filter-btn.active {
+            background: var(--accent-red);
+            color: #ffffff;
+        }
+
+        .eq-bars {
+            display: inline-flex;
+            align-items: flex-end;
+            gap: 2px;
+            height: 11px;
+        }
+
+        .eq-bars i {
+            display: block;
+            width: 2px;
+            height: 4px;
+            background: currentColor;
+            border-radius: 1px;
+            opacity: 0.45;
+        }
+
+        .pill-btn.is-active .eq-bars i {
+            opacity: 1;
+            color: #fbbf24;
+            animation: eqBounce 0.9s infinite ease-in-out alternate;
+        }
+
+        .pill-btn.is-active .eq-bars i:nth-child(2) { animation-delay: 0.2s; }
+        .pill-btn.is-active .eq-bars i:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes eqBounce {
+            from { height: 3px; }
+            to { height: 11px; }
+        }
+
+        /* === Detective Board Stage === */
+        .board-stage {
+            position: relative;
+            max-width: 1320px;
+            margin: 0 auto;
+            padding: 46px 24px 96px;
+        }
+
+        .strings-svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 15;
+            overflow: visible;
+            will-change: transform;
+        }
+
+        .cases-grid {
+            position: relative;
+            z-index: 12;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+            gap: 48px 36px;
+            align-items: start;
+            will-change: transform;
+        }
+
+        /* === Newspaper Dossier Card (inspired by Screenshot 20.24.00) === */
+        .case-card {
+            position: relative;
+            background:
+                repeating-linear-gradient(0deg, rgba(26, 20, 14, 0.025) 0px, rgba(26, 20, 14, 0.025) 1px, transparent 1px, transparent 4px),
+                linear-gradient(160deg, var(--paper-bg) 0%, var(--paper-bg-deep) 100%);
+            color: var(--paper-ink);
+            border-radius: 2px;
+            padding: 20px 20px 18px;
+            box-shadow:
+                0 24px 48px rgba(0, 0, 0, 0.68),
+                0 5px 12px rgba(0, 0, 0, 0.4),
+                inset 0 0 0 1px rgba(26, 23, 20, 0.22);
+            transform: rotate(var(--card-tilt, 0deg));
+            transition: transform 0.36s var(--ease-camera), box-shadow 0.36s var(--ease-camera);
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .case-card:nth-child(3n+1) { --card-tilt: -1.4deg; margin-top: 4px; }
+        .case-card:nth-child(3n+2) { --card-tilt: 1.1deg; margin-top: 24px; }
+        .case-card:nth-child(3n)   { --card-tilt: -0.8deg; margin-top: 10px; }
+
+        .case-card:hover {
+            transform: rotate(0deg) translateY(-8px) scale(1.02);
+            box-shadow: 0 32px 64px rgba(0, 0, 0, 0.8), 0 0 0 2px var(--accent-red);
+            z-index: 25;
+        }
+
+        .case-card.is-hidden { display: none; }
+
+        .pushpin {
+            position: absolute;
+            top: -11px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 30%, #ff7b7b 0%, var(--accent-red) 55%, #6b0f0f 100%);
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.7), inset 0 2px 3px rgba(255, 255, 255, 0.45);
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        .dossier-news-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-top: 3px double var(--paper-ink);
+            border-bottom: 1.5px solid var(--paper-ink);
+            padding: 5px 0;
+            gap: 8px;
+        }
+
+        .dossier-news-brand {
+            font-family: var(--font-display);
+            font-size: 20px;
+            font-weight: 900;
+            letter-spacing: 0.06em;
+            line-height: 1;
+        }
+
+        .dossier-news-num {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--paper-muted);
+        }
+
+        .stamp-chip {
+            font-family: var(--font-cond);
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            padding: 2px 8px;
+            border: 2px solid currentColor;
+            transform: rotate(-4deg);
+        }
+
+        .stamp-chip.open { color: var(--accent-red); }
+        .stamp-chip.solved { color: var(--accent-emerald); }
+
+        .case-title {
+            font-family: var(--font-cond);
+            font-size: 23px;
+            font-weight: 700;
+            line-height: 1.15;
+            text-transform: uppercase;
+            color: var(--paper-ink);
+        }
+
+        .case-cover-wrap {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 10;
+            background: #161412;
+            border: 3px solid #faf5e8;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+            overflow: hidden;
+        }
+
+        .case-cover-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: contrast(1.06) brightness(0.96);
+            transition: transform 0.45s var(--ease-camera), filter 0.35s ease;
+            display: block;
+        }
+
+        .case-card:hover .case-cover-img {
+            transform: scale(1.04);
+            filter: contrast(1.08) brightness(1.02);
+        }
+
+        .case-desc {
+            font-size: 13.5px;
+            line-height: 1.55;
+            color: #342d26;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .case-footer {
+            margin-top: auto;
+            padding-top: 10px;
+            border-top: 1px dashed rgba(26, 23, 20, 0.28);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .case-hint {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--paper-muted);
+            text-transform: uppercase;
+        }
+
+        .case-open-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            background: #1a1714;
+            color: #f5efe0;
+            text-decoration: none;
+            font-family: var(--font-cond);
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            transition: background 0.2s ease, transform 0.2s ease;
+        }
+
+        .case-card:hover .case-open-link {
+            background: var(--accent-red);
+            transform: translateX(2px);
+        }
+
+        .empty-board {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 64px 24px;
+            background: var(--surface-dark);
+            border: 1px dashed var(--border-dark);
+            border-radius: 6px;
+            font-family: var(--font-mono);
+        }
+
+        @media (max-width: 760px) {
+            .intro-dossier { grid-template-columns: 1fr; padding: 22px; }
+            .intro-portrait-frame { max-width: 200px; margin: 0 auto; }
+            .intro-stakes { grid-template-columns: 1fr; }
+            .cases-grid { grid-template-columns: 1fr; gap: 32px; }
+            .case-card:nth-child(n) { --card-tilt: 0deg; margin-top: 0; }
+        }
+    </style>
+</head>
+<body th:attr="data-all-solved=${investigations != null and !#lists.isEmpty(investigations) and #lists.size(investigations.?[status != 'COMPLETED']) == 0},
+               data-total-attempts=${attempts != null ? attempts : 0}">
+    <!-- 2.5D Board Layers -->
+    <div class="board-backdrop"></div>
+    <div class="board-grain"></div>
+    <div class="arctic-frost-overlay"></div>
+    <canvas id="snowCanvas"></canvas>
+    <div class="vignette-overlay"></div>
+
+    <!-- Widescreen Cinematic Video-Trailer Player -->
+    <div class="trailer-overlay is-hidden" id="trailerOverlay" role="dialog" aria-modal="true" aria-label="Трейлер главы">
+        <div class="trailer-letterbox">
+            <img class="trailer-bg-img" id="trailerBgImg" src="/images/board-noir-bg.jpg" alt="">
+            <div class="trailer-vignette"></div>
+
+            <div class="trailer-stage" id="trailerStage">
+                <div class="trailer-chapter-tag" id="trailerTag">ГЛАВА I // СЛЕДСТВЕННЫЙ ОТДЕЛ</div>
+                <h2 class="trailer-headline" id="trailerHeadline">Тень над городом</h2>
+                <p class="trailer-sub" id="trailerSub">Загрузка материалов дела...</p>
+            </div>
+
+            <div class="trailer-controls">
+                <div class="trailer-progress-wrap">
+                    <div class="trailer-progress-fill" id="trailerProgressFill"></div>
+                </div>
+                <button type="button" class="btn-skip-trailer" id="btnSkipTrailer">
+                    Приступить к расследованию →
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Career Outcome Modal (Captain SPb or Polar Circle Exile) -->
+    <div class="outcome-overlay" id="outcomeOverlay" role="dialog" aria-modal="true">
+        <div class="outcome-card outcome-promo" id="outcomeCard">
+            <div class="outcome-stamp" id="outcomeStamp">ПРИКАЗ ПОДПИСАН</div>
+            <h2 class="outcome-title" id="outcomeTitle">Ты повышен до Капитана!</h2>
+            <p class="outcome-desc" id="outcomeDesc">
+                Блестящая работа без лишних промахов. Управление переводит тебя в Санкт-Петербург — впереди дела федерального масштаба.
+            </p>
+            <button type="button" class="btn-start-duty" id="btnCloseOutcome">Продолжить службу</button>
+        </div>
+    </div>
+
+    <div class="camera-viewport">
+        <div class="camera-rig" id="cameraRig">
+            <header class="noir-header">
+                <div>
+                    <div class="brand-eyebrow">
+                        <span class="rec-dot"></span>
+                        <span id="locationLabel">СЛЕДСТВЕННЫЙ ОТДЕЛ // ЗВАНИЕ: ЛЕЙТЕНАНТ</span>
+                    </div>
+                    <h1 class="brand-title">ДОСЬЕ // CASEBOOK</h1>
+                    <p class="brand-subtitle">
+                        Выбери дело на доске, открой папки с уликами и фигурантами и доведи расследование до конца.
+                    </p>
+                </div>
+
+                <div class="header-controls">
+                    <div class="pill-dock"
+                         th:with="errCount=${attempts != null ? attempts : 0}">
+                        <span class="pill-stat">
+                            <strong id="statTotalCases">0</strong> дел
+                        </span>
+                        <span class="pill-sep"></span>
+                        <span class="pill-stat">
+                            <strong class="val-solved" id="statSolvedCases">0</strong> раскрыто
+                        </span>
+                        <span class="pill-sep"></span>
+                        <span class="pill-stat">
+                            <strong th:classappend="${errCount > 3} ? ' val-danger' : (${errCount > 0} ? ' val-warn' : ' val-solved')"
+                                    th:text="${errCount}">0</strong> ошибок
+                        </span>
+                        <span class="pill-sep"></span>
+                        <button type="button" class="pill-btn filter-btn active" data-filter="ALL">Все</button>
+                        <button type="button" class="pill-btn filter-btn" data-filter="IN_PROGRESS">В работе</button>
+                        <button type="button" class="pill-btn filter-btn" data-filter="COMPLETED">Раскрыто</button>
+                        <span class="pill-sep"></span>
+                        <button type="button" class="pill-btn" id="btnAudioToggle" title="Фоновая музыка и звуки">
+                            <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+                            <span id="audioBtnText">Звук</span>
+                        </button>
+                        <span class="pill-intro-wrap" id="introPillWrap">
+                            <button type="button" class="pill-btn" id="btnReplayIntro" title="Смотреть трейлер главы">
+                                <span>Трейлер</span>
+                            </button>
+                            <button type="button" class="pill-dismiss-x" id="btnDismissIntroBtn" title="Скрыть кнопку из меню" aria-label="Скрыть кнопку">×</button>
+                        </span>
+                    </div>
+                </div>
+            </header>
+
+            <main class="board-stage" id="boardStage">
+                <svg class="strings-svg" id="stringsSvg" aria-hidden="true">
+                    <defs>
+                        <filter id="stringShadow" x="-15%" y="-15%" width="130%" height="130%">
+                            <feDropShadow dx="0" dy="5" stdDeviation="3.5" flood-color="#000000" flood-opacity="0.78"/>
+                        </filter>
+                    </defs>
+                    <g id="stringsGroup" filter="url(#stringShadow)"></g>
+                </svg>
+
+                <section class="cases-grid" id="casesGrid">
+                    <div class="empty-board" th:if="${investigations == null or #lists.isEmpty(investigations)}">
+                        <h3>Архив пуст</h3>
+                        <p>На доске пока нет прикреплённых дел.</p>
+                    </div>
+
+                    <article class="case-card"
+                             th:each="investigation, iter : ${investigations}"
+                             th:attr="data-status=${investigation.status},
+                                      data-branch=${investigation.branch != null ? investigation.branch : 'BASE'},
+                                      data-href=@{/investigations/{id}(id=${investigation.id})}">
+                        <span class="pushpin" aria-hidden="true"></span>
+
+                        <div class="dossier-news-top">
+                            <div>
+                                <div class="dossier-news-brand">ДОСЬЕ</div>
+                                <div class="dossier-news-num" th:text="'№ ' + ${#numbers.formatInteger(investigation.id, 3)}">№ 001</div>
+                            </div>
+                            <span class="stamp-chip solved" th:if="${investigation.status == 'COMPLETED'}">РАСКРЫТО</span>
+                            <span class="stamp-chip open" th:unless="${investigation.status == 'COMPLETED'}">НЕ РАСКРЫТО</span>
+                        </div>
+
+                        <h2 class="case-title" th:text="${investigation.title}">Название дела</h2>
+
+                        <div class="case-cover-wrap">
+                            <img class="case-cover-img"
+                                 th:src="${investigation.coverImage != null and !#strings.isEmpty(investigation.coverImage)} ? @{${investigation.coverImage}} : @{'/images/suspect-' + ${(iter.index % 3) + 1} + '.jpg'}"
+                                 th:alt="${investigation.title}"
+                                 onerror="this.src='/images/detective-lieutenant.jpg'; this.onerror=null;">
+                        </div>
+
+                        <p class="case-desc" th:text="${investigation.description}">Описание дела...</p>
+
+                        <div class="case-footer">
+                            <span class="case-hint">Открыть доску дела</span>
+                            <a class="case-open-link"
+                               th:href="@{/investigations/{id}(id=${investigation.id})}">
+                                Расследовать →
+                            </a>
+                        </div>
+                    </article>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+
+            /* === Web Audio Engine: Subtle Noir Ambience + Arctic Wind === */
+            const SoundEngine = (function () {
+                let ctx = null;
+                let masterGain = null;
+                let musicRunning = false;
+                let musicInterval = null;
+                let windNode = null;
+                let windGain = null;
+                let enabled = localStorage.getItem('casebook_audio') !== 'off';
+
+                function ensureContext() {
+                    if (!ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (!AudioCtx) return null;
+                        ctx = new AudioCtx();
+                        masterGain = ctx.createGain();
+                        masterGain.gain.value = enabled ? 1 : 0;
+                        masterGain.connect(ctx.destination);
+                    }
+                    if (ctx.state === 'suspended') ctx.resume();
+                    return ctx;
+                }
+
+                function startNoirPulse() {
+                    const ac = ensureContext();
+                    if (!ac || musicRunning) return;
+                    musicRunning = true;
+
+                    // Subtle dark noir D-minor bass pulse (very quiet, sets tempo)
+                    const notes = [73.42, 73.42, 87.31, 65.41, 73.42, 82.41, 69.30, 55.00];
+                    let step = 0;
+
+                    function playBeat() {
+                        if (!enabled || !ctx || ctx.state !== 'running') return;
+                        const now = ctx.currentTime;
+                        const freq = notes[step % notes.length];
+                        step++;
+
+                        const osc = ctx.createOscillator();
+                        const filter = ctx.createBiquadFilter();
+                        const gain = ctx.createGain();
+
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, now);
+
+                        filter.type = 'lowpass';
+                        filter.frequency.setValueAtTime(220, now);
+
+                        gain.gain.setValueAtTime(0.0001, now);
+                        gain.gain.exponentialRampToValueAtTime(0.045, now + 0.08);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.35);
+
+                        osc.connect(filter);
+                        filter.connect(gain);
+                        gain.connect(masterGain);
+
+                        osc.start(now);
+                        osc.stop(now + 1.4);
+                    }
+
+                    playBeat();
+                    musicInterval = setInterval(playBeat, 1450);
+                }
+
+                function playArcticWind(durationSec) {
+                    const ac = ensureContext();
+                    if (!ac || !enabled) return;
+
+                    stopWind();
+                    const bufferSize = ac.sampleRate * 3;
+                    const buffer = ac.createBuffer(1, bufferSize, ac.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    let lastOut = 0;
+                    for (let i = 0; i < bufferSize; i++) {
+                        const white = Math.random() * 2 - 1;
+                        data[i] = (lastOut + 0.02 * white) / 1.02;
+                        lastOut = data[i];
+                        data[i] *= 3.2;
+                    }
+
+                    const noise = ac.createBufferSource();
+                    noise.buffer = buffer;
+                    noise.loop = true;
+
+                    const filter = ac.createBiquadFilter();
+                    filter.type = 'bandpass';
+                    filter.frequency.setValueAtTime(340, ac.currentTime);
+                    filter.Q.setValueAtTime(2.6, ac.currentTime);
+
+                    const lfo = ac.createOscillator();
+                    const lfoGain = ac.createGain();
+                    lfo.frequency.value = 0.18;
+                    lfoGain.gain.value = 170;
+                    lfo.connect(lfoGain);
+                    lfoGain.connect(filter.frequency);
+                    lfo.start();
+
+                    const gain = ac.createGain();
+                    gain.gain.setValueAtTime(0.001, ac.currentTime);
+                    gain.gain.linearRampToValueAtTime(0.14, ac.currentTime + 1.2);
+
+                    if (durationSec) {
+                        gain.gain.setValueAtTime(0.14, ac.currentTime + Math.max(1.5, durationSec - 1.5));
+                        gain.gain.linearRampToValueAtTime(0.035, ac.currentTime + durationSec);
+                    }
+
+                    noise.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(masterGain);
+                    noise.start();
+
+                    windNode = noise;
+                    windGain = gain;
+                }
+
+                function stopWind() {
+                    if (windNode) {
+                        try { windNode.stop(); } catch (_) {}
+                        windNode = null;
+                        windGain = null;
+                    }
+                }
+
+                function setEnabled(val) {
+                    enabled = val;
+                    localStorage.setItem('casebook_audio', val ? 'on' : 'off');
+                    if (masterGain && ctx) {
+                        masterGain.gain.setTargetAtTime(val ? 1 : 0, ctx.currentTime, 0.12);
+                    }
+                    if (val) {
+                        startNoirPulse();
+                        if (document.body.classList.contains('theme-arctic')) {
+                            playArcticWind(5);
+                        }
+                    } else {
+                        stopWind();
+                    }
+                }
+
+                return {
+                    isEnabled: () => enabled,
+                    unlockAndStart: () => {
+                        if (enabled) {
+                            startNoirPulse();
+                            if (document.body.classList.contains('theme-arctic')) {
+                                playArcticWind(5);
+                            }
+                        }
+                    },
+                    playArcticWind,
+                    stopWind,
+                    setEnabled
+                };
+            })();
+
+            /* === Arctic Snow Canvas === */
+            const snowCanvas = document.getElementById('snowCanvas');
+            const snowCtx = snowCanvas ? snowCanvas.getContext('2d') : null;
+            let flakes = [];
+
+            function initSnow() {
+                if (!snowCanvas || !snowCtx) return;
+                snowCanvas.width = window.innerWidth;
+                snowCanvas.height = window.innerHeight;
+                flakes = Array.from({ length: 85 }, () => ({
+                    x: Math.random() * snowCanvas.width,
+                    y: Math.random() * snowCanvas.height,
+                    r: Math.random() * 2.4 + 0.8,
+                    vx: Math.random() * 1.4 + 0.6,
+                    vy: Math.random() * 1.6 + 0.8,
+                    o: Math.random() * 0.55 + 0.25
+                }));
+            }
+
+            function renderSnow() {
+                if (snowCtx && document.body.classList.contains('theme-arctic') && !prefersReducedMotion) {
+                    snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+                    flakes.forEach(f => {
+                        f.x += f.vx;
+                        f.y += f.vy;
+                        if (f.y > snowCanvas.height) { f.y = -5; f.x = Math.random() * snowCanvas.width; }
+                        if (f.x > snowCanvas.width) { f.x = -5; }
+                        snowCtx.beginPath();
+                        snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                        snowCtx.fillStyle = `rgba(224, 242, 254, ${f.o})`;
+                        snowCtx.fill();
+                    });
+                }
+                requestAnimationFrame(renderSnow);
+            }
+            initSnow();
+            requestAnimationFrame(renderSnow);
+
+            /* === Chapter Detection (BASE -> SPB directly if <=3 errors, OR BASE -> ARCTIC -> SPB redemption!) === */
+            const cards = Array.from(document.querySelectorAll('.case-card'));
+            const filterBtns = Array.from(document.querySelectorAll('.filter-btn'));
+            const totalAttempts = parseInt(document.body.dataset.totalAttempts || '0', 10);
+
+            const baseCards = cards.filter(c => (c.dataset.branch || 'BASE') === 'BASE');
+            const arcticCards = cards.filter(c => (c.dataset.branch || 'BASE') === 'ARCTIC');
+            const spbCards = cards.filter(c => (c.dataset.branch || 'BASE') === 'SPB');
+
+            const baseAllSolved = baseCards.length > 0 && baseCards.every(c => c.dataset.status === 'COMPLETED');
+            const arcticAllSolved = arcticCards.length > 0 && arcticCards.every(c => c.dataset.status === 'COMPLETED');
+            const spbAllSolved = spbCards.length > 0 && spbCards.every(c => c.dataset.status === 'COMPLETED');
+
+            let activeChapter = 'BASE';
+            if (baseAllSolved) {
+                if (totalAttempts <= 3) {
+                    activeChapter = 'SPB';
+                } else if (!arcticAllSolved) {
+                    activeChapter = 'ARCTIC';
+                } else {
+                    // Redeemed in the Polar Circle -> promoted & transferred to Saint Petersburg!
+                    activeChapter = 'SPB';
+                }
+            }
+
+            const chapterCards = cards.filter(c => (c.dataset.branch || 'BASE') === activeChapter);
+            const statTotalEl = document.getElementById('statTotalCases');
+            const statSolvedEl = document.getElementById('statSolvedCases');
+            if (statTotalEl) statTotalEl.textContent = String(chapterCards.length);
+            if (statSolvedEl) statSolvedEl.textContent = String(chapterCards.filter(c => c.dataset.status === 'COMPLETED').length);
+
+            function applyCardVisibility(statusFilter) {
+                cards.forEach(card => {
+                    const branch = card.dataset.branch || 'BASE';
+                    const status = card.dataset.status || 'IN_PROGRESS';
+                    const inChapter = branch === activeChapter;
+                    const matchStatus = statusFilter === 'ALL' || status === statusFilter;
+                    card.classList.toggle('is-hidden', !(inChapter && matchStatus));
+                });
+            }
+            applyCardVisibility('ALL');
+
+            /* === Theme & Audio HUD Controls === */
+            const btnAudioToggle = document.getElementById('btnAudioToggle');
+            const audioBtnText = document.getElementById('audioBtnText');
+            const locationLabel = document.getElementById('locationLabel');
+
+            function updateAudioBtn() {
+                if (!btnAudioToggle) return;
+                const on = SoundEngine.isEnabled();
+                if (audioBtnText) audioBtnText.textContent = on ? 'Звук вкл' : 'Звук';
+                btnAudioToggle.classList.toggle('is-active', on);
+            }
+            updateAudioBtn();
+
+            if (btnAudioToggle) {
+                btnAudioToggle.addEventListener('click', () => {
+                    SoundEngine.setEnabled(!SoundEngine.isEnabled());
+                    updateAudioBtn();
+                });
+            }
+
+            function applyTheme(mode, playWindNow) {
+                const isArctic = mode === 'arctic';
+                document.body.classList.toggle('theme-arctic', isArctic);
+                localStorage.setItem('casebook_theme', mode);
+                if (locationLabel) {
+                    if (spbAllSolved && baseAllSolved) {
+                        locationLabel.textContent = 'КАМПАНИЯ ЗАВЕРШЕНА // СИНДИКАТ РАЗГРОМЛЕН — КАПИТАН';
+                    } else if (activeChapter === 'ARCTIC') {
+                        locationLabel.textContent = 'ГЛАВА II // ПОЛЯРНЫЙ КРУГ — ССЫЛКА ЗА ОШИБКИ';
+                    } else if (activeChapter === 'SPB') {
+                        locationLabel.textContent = arcticAllSolved
+                            ? 'ГЛАВА III // РЕАБИЛИТАЦИЯ — ПЕРЕВОД В САНКТ-ПЕТЕРБУРГ (КАПИТАН)'
+                            : 'ГЛАВА II // САНКТ-ПЕТЕРБУРГ — ЗВАНИЕ: КАПИТАН';
+                    } else {
+                        locationLabel.textContent = 'ГЛАВА I // СЛЕДСТВЕННЫЙ ОТДЕЛ — ЗВАНИЕ: ЛЕЙТЕНАНТ';
+                    }
+                }
+                if (isArctic && playWindNow) {
+                    SoundEngine.playArcticWind(6);
+                } else if (!isArctic) {
+                    SoundEngine.stopWind();
+                }
+            }
+
+            applyTheme(activeChapter === 'ARCTIC' ? 'arctic' : 'noir', activeChapter === 'ARCTIC');
+
+            /* === Widescreen Cinematic Video-Trailers (BASE / SPB / ARCTIC) === */
+            const TRAILER_SCRIPTS = {
+                BASE: {
+                    modeClass: 'mode-base',
+                    tag: 'ГЛАВА I // ТРЕЙЛЕР • ЛЕЙТЕНАНТ',
+                    scenes: [
+                        { img: '/images/board-noir-bg.jpg', title: 'Город тонет в тенях', sub: 'Четыре глухих дела, от которых отказались все. От экспресса до закрытого джаз-клуба.' },
+                        { img: '/images/detective-lieutenant.jpg', title: 'Ты — лейтенант розыска', sub: 'Руководство считает каждую твою ошибку. Изучай папки улик и досье фигурантов.' },
+                        { img: '/images/suspect-1.jpg', title: 'Два пути впереди', sub: 'Раскрой дела чисто — погоны капитана и Санкт-Петербург. Слишком много промахов — ссылка за Полярный круг.' }
+                    ]
+                },
+                SPB: {
+                    modeClass: 'mode-spb',
+                    tag: 'ГЛАВА II // ПОВЫШЕНИЕ • КАПИТАН',
+                    scenes: [
+                        { img: '/images/detective-lieutenant.jpg', title: 'Приказ подписан: Капитан', sub: 'Ты раскрыл заговор в Управлении без лишних ошибок. Впереди — новая столица преступного мира.' },
+                        { img: '/images/suspect-2.jpg', title: 'Санкт-Петербург ждёт', sub: 'Набережная Мойки, закрытые приёмы, портовый синдикат на Васильевском острове.' },
+                        { img: '/images/board-noir-bg.jpg', title: 'Новые дела открыты', sub: 'Докажи, что достоин новых погон. Разгроми петербургский синдикат до рассвета.' }
+                    ]
+                },
+                ARCTIC: {
+                    modeClass: 'mode-arctic',
+                    tag: 'ГЛАВА II // ССЫЛКА • ПОЛЯРНЫЙ КРУГ',
+                    scenes: [
+                        { img: '/images/board-arctic-bg.jpg', title: 'В повышении отказано', sub: 'Слишком много ошибочных версий стоили тебе карьеры. Комиссия подписала перевод на крайний север.' },
+                        { img: '/images/suspect-3.jpg', title: 'Полярный круг • -42°C', sub: 'Заброшенная метеостанция «Север-7», сломанная рация и пропавшее золото вечной мерзлоты.' },
+                        { img: '/images/board-arctic-bg.jpg', title: 'Выживи и верни имя', sub: 'Здесь нет права на ошибку. Раскрой ледяные дела Заполярья.' }
+                    ]
+                }
+            };
+
+            const trailerOverlay = document.getElementById('trailerOverlay');
+            const trailerBgImg = document.getElementById('trailerBgImg');
+            const trailerStage = document.getElementById('trailerStage');
+            const trailerTag = document.getElementById('trailerTag');
+            const trailerHeadline = document.getElementById('trailerHeadline');
+            const trailerSub = document.getElementById('trailerSub');
+            const trailerProgressFill = document.getElementById('trailerProgressFill');
+            const btnSkipTrailer = document.getElementById('btnSkipTrailer');
+            const btnReplayIntro = document.getElementById('btnReplayIntro');
+            const introPillWrap = document.getElementById('introPillWrap');
+            const btnDismissIntroBtn = document.getElementById('btnDismissIntroBtn');
+
+            let trailerTimer = null;
+            let progressTimer = null;
+
+            function stopTrailer() {
+                clearTimeout(trailerTimer);
+                clearInterval(progressTimer);
+                if (trailerOverlay) trailerOverlay.classList.add('is-hidden');
+                sessionStorage.setItem('casebook_trailer_seen_' + activeChapter, '1');
+                SoundEngine.unlockAndStart();
+            }
+
+            function playTrailer(chapterKey) {
+                const script = TRAILER_SCRIPTS[chapterKey] || TRAILER_SCRIPTS.BASE;
+                if (!trailerOverlay) return;
+
+                clearTimeout(trailerTimer);
+                clearInterval(progressTimer);
+
+                trailerOverlay.className = 'trailer-overlay ' + script.modeClass;
+                trailerTag.textContent = script.tag;
+                if (chapterKey === 'ARCTIC') SoundEngine.playArcticWind(12);
+
+                const sceneDuration = 4000;
+                const totalDuration = script.scenes.length * sceneDuration;
+                const startTime = Date.now();
+
+                function renderScene(idx) {
+                    if (idx >= script.scenes.length) {
+                        stopTrailer();
+                        return;
+                    }
+                    const sc = script.scenes[idx];
+                    trailerStage.classList.add('is-fading');
+                    setTimeout(() => {
+                        trailerBgImg.src = sc.img;
+                        trailerHeadline.textContent = sc.title;
+                        trailerSub.textContent = sc.sub;
+                        trailerStage.classList.remove('is-fading');
+                    }, 320);
+
+                    trailerTimer = setTimeout(() => renderScene(idx + 1), sceneDuration);
+                }
+
+                renderScene(0);
+                progressTimer = setInterval(() => {
+                    const pct = Math.min(100, ((Date.now() - startTime) / totalDuration) * 100);
+                    trailerProgressFill.style.width = pct.toFixed(1) + '%';
+                }, 80);
+            }
+
+            if (sessionStorage.getItem('casebook_trailer_seen_' + activeChapter) !== '1') {
+                playTrailer(activeChapter);
+            }
+
+            btnSkipTrailer?.addEventListener('click', stopTrailer);
+            btnReplayIntro?.addEventListener('click', () => {
+                SoundEngine.unlockAndStart();
+                playTrailer(activeChapter);
+            });
+
+            /* Dismissible Trailer/Intro button in top pill dock */
+            if (localStorage.getItem('casebook_hide_intro_btn') === '1' && introPillWrap) {
+                introPillWrap.classList.add('is-hidden');
+            }
+            btnDismissIntroBtn?.addEventListener('click', () => {
+                localStorage.setItem('casebook_hide_intro_btn', '1');
+                introPillWrap?.classList.add('is-hidden');
+            });
+
+            /* === Dynamic Red Strings === */
+            const cameraRig = document.getElementById('cameraRig');
+            const boardStage = document.getElementById('boardStage');
+            const stringsSvg = document.getElementById('stringsSvg');
+            const stringsGroup = document.getElementById('stringsGroup');
+            const backdropEl = document.querySelector('.board-backdrop');
+            const casesGrid = document.getElementById('casesGrid');
+            let isTransitioning = false;
+
+            function drawRedStrings() {
+                if (!boardStage || !stringsGroup) return;
+                const stageRect = boardStage.getBoundingClientRect();
+                const visibleCards = cards.filter(c => !c.classList.contains('is-hidden'));
+                stringsGroup.innerHTML = '';
+                if (visibleCards.length < 2) return;
+
+                const points = visibleCards.map(card => {
+                    const pin = card.querySelector('.pushpin');
+                    const rect = (pin || card).getBoundingClientRect();
+                    return {
+                        x: rect.left + rect.width / 2 - stageRect.left,
+                        y: rect.top + rect.height / 2 - stageRect.top
+                    };
+                });
+
+                const connections = [];
+                for (let i = 0; i < points.length - 1; i++) {
+                    connections.push([i, i + 1]);
+                    if (i + 2 < points.length && i % 2 === 0) connections.push([i, i + 2]);
+                }
+
+                connections.forEach(([aIdx, bIdx], idx) => {
+                    const p1 = points[aIdx];
+                    const p2 = points[bIdx];
+                    const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+                    const sag = Math.min(72, Math.max(18, dist * 0.14));
+                    const midX = (p1.x + p2.x) / 2;
+                    const midY = (p1.y + p2.y) / 2 + sag;
+
+                    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                    path.setAttribute('d', `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} Q ${midX.toFixed(1)} ${midY.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`);
+                    path.setAttribute('fill', 'none');
+                    path.setAttribute('stroke', idx % 3 === 0 ? '#dc2626' : '#a81c1c');
+                    path.setAttribute('stroke-width', idx % 2 === 0 ? '2.3' : '1.7');
+                    path.setAttribute('stroke-linecap', 'round');
+                    path.setAttribute('opacity', '0.88');
+                    stringsGroup.appendChild(path);
+                });
+            }
+
+            filterBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const filter = btn.dataset.filter;
+                    filterBtns.forEach(b => b.classList.toggle('active', b === btn));
+                    applyCardVisibility(filter);
+                    requestAnimationFrame(drawRedStrings);
+                });
+            });
+
+            /* === 2.5D Mouse Parallax === */
+            let targetX = 0, targetY = 0, currentX = 0, currentY = 0;
+            if (!prefersReducedMotion && !isTouch) {
+                window.addEventListener('mousemove', (e) => {
+                    if (isTransitioning) return;
+                    targetX = (e.clientX / window.innerWidth - 0.5) * 2;
+                    targetY = (e.clientY / window.innerHeight - 0.5) * 2;
+                }, { passive: true });
+
+                function animateParallax() {
+                    if (!isTransitioning) {
+                        currentX += (targetX - currentX) * 0.07;
+                        currentY += (targetY - currentY) * 0.07;
+                        if (backdropEl) backdropEl.style.transform = `translate3d(${(-currentX * 14).toFixed(2)}px, ${(-currentY * 10).toFixed(2)}px, 0)`;
+                        if (casesGrid) casesGrid.style.transform = `translate3d(${(-currentX * 6).toFixed(2)}px, ${(-currentY * 4).toFixed(2)}px, 0)`;
+                        if (stringsSvg) stringsSvg.style.transform = `translate3d(${(-currentX * 9).toFixed(2)}px, ${(-currentY * 6).toFixed(2)}px, 0)`;
+                    }
+                    requestAnimationFrame(animateParallax);
+                }
+                requestAnimationFrame(animateParallax);
+            }
+
+            /* === Camera Zoom-In on Card Click === */
+            cards.forEach(card => {
+                card.addEventListener('click', (e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                    const link = card.querySelector('.case-open-link');
+                    const href = (link && link.getAttribute('href')) || card.dataset.href;
+                    if (!href || isTransitioning) return;
+                    e.preventDefault();
+                    SoundEngine.unlockAndStart();
+
+                    if (prefersReducedMotion) {
+                        window.location.href = href;
+                        return;
+                    }
+
+                    isTransitioning = true;
+                    document.body.classList.add('is-transitioning');
+                    const rect = card.getBoundingClientRect();
+                    const rigRect = cameraRig.getBoundingClientRect();
+                    const originX = rect.left + rect.width / 2 - rigRect.left;
+                    const originY = rect.top + rect.height / 2 - rigRect.top;
+                    const dx = (window.innerWidth / 2 - (rect.left + rect.width / 2)) * 0.65;
+                    const dy = (window.innerHeight / 2 - (rect.top + rect.height / 2)) * 0.65;
+
+                    cameraRig.style.transformOrigin = `${originX}px ${originY}px`;
+                    cameraRig.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(1.62)`;
+                    cameraRig.style.opacity = '0.08';
+
+                    setTimeout(() => { window.location.href = href; }, 400);
+                });
+            });
+
+            window.addEventListener('pageshow', () => {
+                isTransitioning = false;
+                document.body.classList.remove('is-transitioning');
+                if (cameraRig) { cameraRig.style.transform = ''; cameraRig.style.opacity = ''; }
+                requestAnimationFrame(drawRedStrings);
+            });
+
+            window.addEventListener('resize', () => {
+                initSnow();
+                requestAnimationFrame(drawRedStrings);
+            });
+
+            window.addEventListener('load', drawRedStrings);
+            if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawRedStrings);
+            requestAnimationFrame(drawRedStrings);
+        })();
+    </script>
+</body>
+</html>
